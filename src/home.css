@@ -23,7 +23,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
 }
 
 body {
@@ -155,8 +154,6 @@ svg {
 .scrapbook-main {
   --thread-accent: #d8486d;
   --thread-soft: #ffd5df;
-  --thread-shift-x: 0px;
-  --thread-shift-y: 0px;
   position: relative;
   isolation: isolate;
   min-height: calc(100svh - 4.5rem);
@@ -207,15 +204,11 @@ svg {
 .memory-thread-line {
   z-index: 1;
   overflow: visible;
-  transform: translate3d(var(--thread-shift-x), var(--thread-shift-y), 0);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .memory-thread-stations {
   z-index: 5;
   pointer-events: none;
-  transform: translate3d(var(--thread-shift-x), var(--thread-shift-y), 0);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .memory-thread-line path {
@@ -239,7 +232,6 @@ svg {
   stroke: var(--thread-accent);
   stroke-width: 2.4;
   stroke-linecap: round;
-  transition: stroke 260ms ease, stroke-dasharray 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .memory-thread-stop {
@@ -279,7 +271,6 @@ svg {
   box-shadow: 2px 2px 0 #31262a;
   font-size: 0.52rem;
   font-weight: 750;
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .memory-thread-pin::after {
@@ -302,11 +293,9 @@ svg {
   left: 0.02rem;
 }
 
-.memory-thread-stop:hover .memory-thread-pin,
 .memory-thread-stop.is-active .memory-thread-pin {
   background: var(--thread-accent);
   color: #fff;
-  transform: scale(1.12);
 }
 
 .memory-thread-stop.is-active .memory-thread-pin {
@@ -337,7 +326,6 @@ svg {
   pointer-events: none;
   text-align: left;
   transform: rotate(-3deg);
-  animation: thread-ticket-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .memory-thread-ticket::before {
@@ -401,11 +389,6 @@ svg {
   width: 0.58rem;
   height: 0.58rem;
   color: var(--thread-accent);
-}
-
-@keyframes thread-ticket-arrive {
-  from { opacity: 0; transform: translateX(-0.8rem) rotate(-6deg); }
-  to { opacity: 1; transform: translateX(0) rotate(-3deg); }
 }
 
 .memory-thread-more,
@@ -533,34 +516,6 @@ svg {
   transform: rotate(-0.6deg);
 }
 
-.carousel-active-media.slide-forward {
-  animation: photo-forward 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.carousel-active-media.slide-backward {
-  animation: photo-backward 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.carousel-active-media.tap-reveal {
-  animation: photo-tap-reveal 480ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes photo-forward {
-  from { opacity: 0; transform: translateX(2rem) rotate(1deg) scale(0.97); }
-  to { opacity: 1; transform: translateX(0) rotate(-0.6deg) scale(1); }
-}
-
-@keyframes photo-backward {
-  from { opacity: 0; transform: translateX(-2rem) rotate(-2deg) scale(0.97); }
-  to { opacity: 1; transform: translateX(0) rotate(-0.6deg) scale(1); }
-}
-
-@keyframes photo-tap-reveal {
-  0% { opacity: 0.18; transform: translate(1.4rem, 0.85rem) rotate(4deg) scale(0.94); }
-  62% { opacity: 1; transform: translate(-0.18rem, -0.08rem) rotate(-1.4deg) scale(1.015); }
-  100% { opacity: 1; transform: translate(0, 0) rotate(-0.6deg) scale(1); }
-}
-
 .carousel-tap-target {
   position: relative;
   display: block;
@@ -587,12 +542,6 @@ svg {
   object-fit: cover;
   background: #f4e9ed;
   user-select: none;
-  transition: filter 180ms ease, transform 180ms ease;
-}
-
-.carousel-tap-target.is-tappable:active .carousel-main-media {
-  filter: saturate(0.92);
-  transform: scale(0.985);
 }
 
 .carousel-tap-cue {
@@ -611,8 +560,6 @@ svg {
   opacity: 0.9;
   pointer-events: none;
   transform: rotate(-2deg);
-  transition: opacity 160ms ease, transform 160ms ease;
-  animation: tap-cue-arrive 520ms 420ms both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .carousel-tap-cue-icon {
@@ -651,22 +598,6 @@ svg {
   font-size: 0.68rem;
   font-style: italic;
   line-height: 1.1;
-}
-
-.carousel-tap-target:hover .carousel-tap-cue {
-  opacity: 1;
-  transform: translate(-0.08rem, -0.08rem) rotate(-3deg);
-}
-
-@keyframes tap-cue-arrive {
-  from { opacity: 0; transform: translateY(0.6rem) rotate(4deg) scale(0.9); }
-  to { opacity: 0.9; transform: translateY(0) rotate(-2deg) scale(1); }
-}
-
-@keyframes tap-cue-nudge {
-  0%, 76%, 100% { transform: rotate(-2deg) translateY(0); }
-  84% { transform: rotate(-3deg) translateY(-0.18rem); }
-  92% { transform: rotate(-1deg) translateY(0); }
 }
 
 .photo-tape {
@@ -728,7 +659,6 @@ svg {
   cursor: pointer;
   opacity: 0.74;
   text-align: left;
-  transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .carousel-peek-left {
@@ -738,11 +668,6 @@ svg {
 .carousel-peek-right {
   box-shadow: 0.45rem 0.5rem 0 #b9f3d0;
   transform: rotate(5deg);
-}
-
-.carousel-peek:hover {
-  opacity: 1;
-  transform: rotate(0deg) translateY(-0.25rem);
 }
 
 .carousel-peek-visual {
@@ -761,11 +686,6 @@ svg {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 240ms ease;
-}
-
-.carousel-peek:hover .carousel-peek-media {
-  transform: scale(1.035);
 }
 
 .carousel-peek-video {
@@ -836,7 +756,6 @@ svg {
   box-shadow: 3px 3px 0 rgba(49, 38, 42, 0.9);
   cursor: pointer;
   transform: translateY(-50%);
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .carousel-arrow svg {
@@ -967,10 +886,6 @@ svg {
   border: 0;
   background: transparent;
   color: #957883;
-}
-
-.player-icon-button:hover:not(:disabled) {
-  color: #31262a;
 }
 
 .player-main-action {
@@ -1122,12 +1037,6 @@ svg {
   background: #fff;
   box-shadow: 0.45rem 0.5rem 0 #badbff;
   text-align: center;
-  animation: story-arrive 280ms ease-out;
-}
-
-@keyframes story-arrive {
-  from { opacity: 0; transform: translateY(0.5rem) rotate(0.5deg); }
-  to { opacity: 1; transform: translateY(0) rotate(0); }
 }
 
 .active-story::before {
@@ -1219,10 +1128,6 @@ svg {
   cursor: pointer;
 }
 
-.story-read-more[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
 .memory-heading {
   position: relative;
   z-index: 2;
@@ -1303,11 +1208,6 @@ svg {
   color: #714451;
   font-size: 0.75rem;
   cursor: pointer;
-}
-
-.chapter-navigation button:hover {
-  border-color: #c5496a;
-  background: #fff0f4;
 }
 
 .chapter-navigation svg {
@@ -1561,16 +1461,5 @@ svg {
 
   .cute-footer {
     padding: 0 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
   }
 }

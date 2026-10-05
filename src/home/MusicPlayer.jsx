@@ -10,6 +10,7 @@ import {
   X
 } from "lucide-react";
 import { getActiveMusicSource, getMediaSource, isDirectAudioUrl, formatPlaybackTime } from "../lib/media";
+import { bindHover, useMotion } from "../lib/motion";
 
 let spotifyApiPromise = null;
 
@@ -37,8 +38,12 @@ function loadSpotifyApi() {
 }
 
 function ControlButton({ label, children, className = "", ...props }) {
+  const buttonRef = useRef(null);
+  useMotion((reducedMotion) => bindHover(buttonRef.current, buttonRef.current,
+    { color: "#31262a" }, { color: className.includes("player-main-action") ? "#ffffff" : "#957883" }, reducedMotion
+  ), { scope: buttonRef, dependencies: [className, props.disabled] });
   return (
-    <button className={`player-icon-button ${className}`} type="button" aria-label={label} title={label} {...props}>
+    <button ref={buttonRef} className={`player-icon-button ${className}`} type="button" aria-label={label} title={label} {...props}>
       {children}
     </button>
   );

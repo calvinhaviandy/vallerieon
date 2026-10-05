@@ -27,6 +27,7 @@ import {
 import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { createSyncChannel, request } from "../lib/api";
+import { gsap, useMotion } from "../lib/motion";
 import {
   formatDate,
   formatDuration,
@@ -41,6 +42,93 @@ import {
 } from "../lib/media";
 
 const AI_SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ADMIN_SCROLL_POSITION = { y: 0 };
+
+function bindHoverMotion(element, vars, reducedMotion) {
+  if (!element) return undefined;
+  const motion = gsap.timeline({ paused: true }).to(element, {
+    ...vars,
+    duration: 0.16,
+    ease: "power1.inOut"
+  });
+  let hovered = window.matchMedia("(hover: hover)").matches && element.matches(":hover");
+  let focused = document.activeElement === element;
+  const update = () => {
+    const active = !element.disabled && (hovered || focused);
+    if (reducedMotion) motion.progress(active ? 1 : 0);
+    else if (active) motion.play();
+    else motion.reverse();
+  };
+  const enter = (event) => {
+    if (event.pointerType === "touch") return;
+    hovered = true;
+    update();
+  };
+  const leave = () => { hovered = false; update(); };
+  const focus = () => { focused = true; update(); };
+  const blur = () => { focused = false; update(); };
+  element.addEventListener("pointerenter", enter);
+  element.addEventListener("pointerleave", leave);
+  element.addEventListener("focus", focus);
+  element.addEventListener("blur", blur);
+  update();
+  return () => {
+    element.removeEventListener("pointerenter", enter);
+    element.removeEventListener("pointerleave", leave);
+    element.removeEventListener("focus", focus);
+    element.removeEventListener("blur", blur);
+    motion.revert();
+  };
+}
+
+function scrollToPanel(panel, position, reducedMotion) {
+  if (!panel) return;
+  gsap.killTweensOf(position);
+  position.y = window.scrollY;
+  const margin = Number.parseFloat(window.getComputedStyle(panel).scrollMarginTop) || 0;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const destination = Math.min(maxScroll, Math.max(0, panel.getBoundingClientRect().top + position.y - margin));
+  if (reducedMotion) {
+    window.scrollTo(0, destination);
+    return;
+  }
+  gsap.to(position, {
+    y: destination,
+    duration: 0.45,
+    ease: "power2.out",
+    onUpdate: () => window.scrollTo(0, position.y)
+  });
+}
+
+function interruptScrollOnInput(position) {
+  const stop = () => gsap.killTweensOf(position);
+  const stopOnKey = (event) => {
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) stop();
+  };
+  window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("touchstart", stop, { passive: true });
+  window.addEventListener("keydown", stopOnKey);
+  return () => {
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("touchstart", stop);
+    window.removeEventListener("keydown", stopOnKey);
+  };
+}
+
+function LoadingSpinner() {
+  const spinnerRef = useRef(null);
+  useMotion((reducedMotion) => {
+    if (reducedMotion) return;
+    gsap.to(spinnerRef.current, {
+      rotation: 360,
+      transformOrigin: "50% 50%",
+      duration: 1,
+      repeat: -1,
+      ease: "none"
+    });
+  }, { scope: spinnerRef });
+  return <LoaderCircle ref={spinnerRef} aria-hidden="true" />;
+}
 
 function Message({ message }) {
   if (!message?.text) return null;
@@ -57,10 +145,27 @@ function Message({ message }) {
 }
 
 function BusyLabel({ busy, busyText, children }) {
-  return busy ? <><LoaderCircle className="animate-spin" />{busyText}</> : children;
+  return busy ? <><LoadingSpinner />{busyText}</> : children;
 }
 
 function AdminToast({ toast, onDismiss }) {
+  const toastRef = useRef(null);
+  useMotion((reducedMotion) => {
+    if (!toastRef.current) return;
+    if (!reducedMotion) {
+      gsap.fromTo(toastRef.current, { autoAlpha: 0, y: -10.4 }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.22,
+        ease: "power1.out"
+      });
+    }
+    return bindHoverMotion(toastRef.current.querySelector("button"), {
+      backgroundColor: "#f7edf0",
+      color: "#31262a"
+    }, reducedMotion);
+  }, { scope: toastRef, dependencies: [toast?.id] });
+
   useEffect(() => {
     if (!toast || toast.type === "info") return undefined;
     const timer = window.setTimeout(onDismiss, 4500);
@@ -79,11 +184,12 @@ function AdminToast({ toast, onDismiss }) {
 
   return (
     <aside
+      ref={toastRef}
       className={`admin-toast admin-toast-${toast.type || "success"}`}
       role={toast.type === "error" ? "alert" : "status"}
       aria-live={toast.type === "error" ? "assertive" : "polite"}
     >
-      <span className="admin-toast-icon"><ToastIcon className={toast.type === "info" ? "animate-spin" : ""} /></span>
+      <span className="admin-toast-icon">{toast.type === "info" ? <LoadingSpinner /> : <ToastIcon />}</span>
       <span className="admin-toast-copy"><strong>{toast.title}</strong><small>{toast.text}</small></span>
       <button type="button" onClick={onDismiss} aria-label="Tutup notifikasi" title="Tutup notifikasi"><X /></button>
     </aside>
@@ -320,7 +426,7 @@ function MusicPanel({ settings, onSaved, onUnauthorized, notify }) {
               <Search />
               <input id="spotify-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") searchSpotify(event); }} placeholder="Judul atau nama penyanyi" />
               <button type="button" onClick={searchSpotify} disabled={searching} aria-label="Cari lagu" title="Cari lagu">
-                {searching ? <LoaderCircle className="animate-spin" /> : <ArrowUpRight />}
+                {searching ? <LoadingSpinner /> : <ArrowUpRight />}
               </button>
             </div>
 
@@ -409,6 +515,7 @@ function MusicPanel({ settings, onSaved, onUnauthorized, notify }) {
 }
 
 function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnauthorized, notify, announce, panelRef }) {
+  const scrollPosition = useRef(ADMIN_SCROLL_POSITION);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [featured, setFeatured] = useState(false);
@@ -429,6 +536,19 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
     existingMedia.length + files.length > MAX_CHAPTER_MEDIA
   );
 
+  useMotion((reducedMotion) => {
+    return bindHoverMotion(panelRef.current?.querySelector(".ai-description-tool > button"), {
+      backgroundColor: "#badbff",
+      y: reducedMotion ? 0 : -1
+    }, reducedMotion);
+  }, { scope: panelRef, dependencies: [generatingDescription, busy] });
+
+  useMotion((reducedMotion) => {
+    if (!editingItem) return;
+    scrollToPanel(panelRef.current, scrollPosition.current, reducedMotion);
+    return interruptScrollOnInput(scrollPosition.current);
+  }, { scope: panelRef, dependencies: [editingItem, editorIntent] });
+
   useEffect(() => {
     if (editingItem) {
       setTitle(editingItem.title || "");
@@ -439,7 +559,6 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
       setAiMessage(null);
       setInputKey((value) => value + 1);
       setMessage(null);
-      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [editingItem, editorIntent, panelRef]);
 
@@ -747,7 +866,7 @@ function MemoryLibrary({ items, onEdit, onAddMoments, onDeleteStarted, onDeleteF
                   <button className="add-moment-action" type="button" onClick={() => onAddMoments(item)} aria-label={`Tambah momen ke ${item.title}`} title="Tambah momen"><ImagePlus /><span>Tambah momen</span></button>
                   <button type="button" onClick={() => onEdit(item)} aria-label={`Edit ${item.title}`} title="Edit"><Pencil /><span>Edit</span></button>
                   <button className="danger-action" type="button" onClick={() => remove(item)} disabled={deletingId === item.id} aria-label={`Hapus ${item.title}`} title="Hapus">
-                    {deletingId === item.id ? <LoaderCircle className="animate-spin" /> : <Trash2 />}<span>Hapus</span>
+                    {deletingId === item.id ? <LoadingSpinner /> : <Trash2 />}<span>Hapus</span>
                   </button>
                 </div>
               </article>
@@ -768,7 +887,7 @@ function AdminHeader({ onLogout, loggingOut }) {
       <div className="admin-header-actions">
         <a href="/" aria-label="Buka galeri" title="Buka galeri"><ArrowUpRight /><span>Lihat galeri</span></a>
         <button type="button" onClick={onLogout} disabled={loggingOut} aria-label="Logout" title="Logout">
-          {loggingOut ? <LoaderCircle className="animate-spin" /> : <LogOut />}<span>Logout</span>
+          {loggingOut ? <LoadingSpinner /> : <LogOut />}<span>Logout</span>
         </button>
       </div>
     </header>
@@ -776,6 +895,29 @@ function AdminHeader({ onLogout, loggingOut }) {
 }
 
 function AdminSidebar() {
+  const sidebarRef = useRef(null);
+  const scrollPosition = useRef(ADMIN_SCROLL_POSITION);
+  useMotion((reducedMotion) => {
+    const links = Array.from(sidebarRef.current.querySelectorAll("nav a"));
+    const context = gsap.context(() => {}, sidebarRef);
+    context.add("navigate", (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const href = event.currentTarget.getAttribute("href");
+      const panel = document.getElementById(href.slice(1));
+      if (!panel) return;
+      event.preventDefault();
+      if (window.location.hash !== href) window.history.pushState(null, "", href);
+      scrollToPanel(panel, scrollPosition.current, reducedMotion);
+    });
+    links.forEach((link) => link.addEventListener("click", context.navigate));
+    const stopListening = interruptScrollOnInput(scrollPosition.current);
+    return () => {
+      links.forEach((link) => link.removeEventListener("click", context.navigate));
+      stopListening();
+      context.revert();
+    };
+  }, { scope: sidebarRef });
+
   const items = [
     ["#dashboard", "Overview", Sparkles],
     ["#music-settings", "Soundtrack", Music2],
@@ -783,7 +925,7 @@ function AdminSidebar() {
     ["#memory-library", "Library", Images]
   ];
   return (
-    <aside className="admin-sidebar" aria-label="Navigasi admin">
+    <aside className="admin-sidebar" ref={sidebarRef} aria-label="Navigasi admin">
       <p>Workspace</p>
       <nav>
         {items.map(([href, label, Icon], index) => (
@@ -885,7 +1027,7 @@ export function AdminApp() {
   }
 
   if (authenticated === null) {
-    return <div className="admin-boot"><LoaderCircle className="animate-spin" /><span>Opening workspace</span></div>;
+    return <div className="admin-boot"><LoadingSpinner /><span>Opening workspace</span></div>;
   }
 
   if (!authenticated) {

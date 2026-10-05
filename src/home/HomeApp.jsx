@@ -16,6 +16,7 @@ import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { createSyncChannel, request } from "../lib/api";
 import { flattenMemories, formatDate } from "../lib/media";
+import { bindHover, bindPress, gsap, useMotion } from "../lib/motion";
 import { MusicPlayer } from "./MusicPlayer";
 import { ChapterPicker } from "./ChapterPicker";
 import { MemoryStory } from "./MemoryStory";
@@ -51,6 +52,8 @@ function getThreadStops(items) {
 }
 
 function MemoryThread({ items, activeIndex, select }) {
+  const sceneRef = useRef(null);
+  const previousProgress = useRef(0);
   const stops = getThreadStops(items);
   const activeId = items[activeIndex]?.entry.id;
   const activeStop = Math.max(0, stops.findIndex(({ item }) => item.entry.id === activeId));
@@ -62,10 +65,36 @@ function MemoryThread({ items, activeIndex, select }) {
   }));
   const progress = stops.length > 1 ? 12 + (activeStop / (stops.length - 1)) * 88 : 62;
 
+  useMotion((reducedMotion) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const path = scene.querySelector(".memory-thread-progress");
+    gsap.fromTo(path, {
+      strokeDasharray: `${previousProgress.current} 100`
+    }, {
+      strokeDasharray: `${progress} 100`,
+      duration: reducedMotion ? 0 : 0.48,
+      ease: "power3.out",
+      onUpdate: () => { previousProgress.current = Number.parseFloat(path.style.strokeDasharray) || 0; }
+    });
+    const ticket = scene.querySelector(".memory-thread-ticket");
+    if (!reducedMotion && ticket) gsap.fromTo(ticket, { opacity: 0, x: -13, rotation: -6 }, { opacity: 1, x: 0, rotation: -3, duration: 0.32, ease: "power3.out" });
+    const cleanup = [...scene.querySelectorAll(".memory-thread-stop")].map((stop) => {
+      const pin = stop.querySelector(".memory-thread-pin");
+      const accent = getComputedStyle(scene).getPropertyValue("--thread-accent").trim();
+      const active = stop.classList.contains("is-active");
+      gsap.set(pin, { scale: active ? 1.12 : 1 });
+      return bindHover(stop, pin, {
+        scale: 1.12, backgroundColor: accent, color: "#ffffff"
+      }, { scale: active ? 1.12 : 1, backgroundColor: active ? accent : "#ffffff", color: active ? "#ffffff" : "#80666f" }, reducedMotion);
+    });
+    return () => cleanup.forEach((dispose) => dispose());
+  }, { scope: sceneRef, dependencies: [activeId, progress, visibleStart, stops.length] });
+
   if (!stops.length) return null;
 
   return (
-    <div className="memory-thread-scene">
+    <div className="memory-thread-scene" ref={sceneRef}>
       <svg className="memory-thread-line" viewBox="0 0 1000 760" preserveAspectRatio="none" aria-hidden="true">
         <path
           className="memory-thread-paper-gap"
@@ -80,7 +109,6 @@ function MemoryThread({ items, activeIndex, select }) {
           className="memory-thread-progress"
           d="M70 145 C95 50 250 55 340 100 C420 140 420 225 325 260 C185 315 90 350 95 470 C100 600 230 680 365 645 C445 625 475 675 500 720 C525 675 555 625 635 645 C770 680 900 600 905 470 C910 350 815 315 675 260 C580 225 580 140 660 100 C750 55 905 50 930 145"
           pathLength="100"
-          style={{ strokeDasharray: `${progress} 100` }}
         />
       </svg>
 
@@ -121,10 +149,45 @@ function MemoryThread({ items, activeIndex, select }) {
 }
 
 function MemoryStage({ items, activeIndex, direction, transitionMode, moveMoment, moveChapter, onOpenViewer, viewerButtonRef }) {
+  const stageRef = useRef(null);
   const active = items[activeIndex];
   const chapterStops = getThreadStops(items);
   const pointerStart = useRef(null);
   const suppressTap = useRef(false);
+
+  useMotion((reducedMotion) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const photo = stage.querySelector(".carousel-active-media");
+    if (!reducedMotion) {
+      if (transitionMode === "tap") {
+        gsap.timeline().fromTo(photo, { opacity: 0.18, x: 22, y: 14, rotation: 4, scale: 0.94 }, {
+          opacity: 1, x: -3, y: -1, rotation: -1.4, scale: 1.015, duration: 0.3, ease: "power3.out"
+        }).to(photo, { x: 0, y: 0, rotation: -0.6, scale: 1, duration: 0.18, ease: "power2.out" });
+      } else {
+        gsap.fromTo(photo, { opacity: 0, x: direction > 0 ? 32 : -32, rotation: direction > 0 ? 1 : -2, scale: 0.97 }, {
+          opacity: 1, x: 0, rotation: -0.6, scale: 1, duration: 0.36, ease: "power3.out"
+        });
+      }
+      const cue = stage.querySelector(".carousel-tap-cue");
+      if (cue) gsap.fromTo(cue, { opacity: 0, y: 10, rotation: 4, scale: 0.9 }, {
+        opacity: 0.9, y: 0, rotation: -2, scale: 1, delay: 0.42, duration: 0.52, ease: "power4.out"
+      });
+    }
+    const cleanup = [...stage.querySelectorAll(".carousel-peek")].map((peek) => {
+      const rotation = peek.classList.contains("carousel-peek-left") ? -5 : 5;
+      const removeCard = bindHover(peek, peek, { opacity: 1, rotation: 0, y: -4 }, { opacity: 0.74, rotation, y: 0 }, reducedMotion);
+      const removeImage = bindHover(peek, peek.querySelector(".carousel-peek-media"), { scale: 1.035 }, { scale: 1 }, reducedMotion);
+      return () => { removeCard(); removeImage(); };
+    });
+    const tap = stage.querySelector(".carousel-tap-target.is-tappable");
+    if (tap) {
+      const cue = tap.querySelector(".carousel-tap-cue");
+      if (cue) cleanup.push(bindHover(tap, cue, { opacity: 1, x: -1, y: -1, rotation: -3 }, { opacity: 0.9, x: 0, y: 0, rotation: -2 }, reducedMotion));
+      cleanup.push(bindPress(tap, tap.querySelector(".carousel-main-media"), reducedMotion));
+    }
+    return () => cleanup.forEach((dispose) => dispose());
+  }, { scope: stageRef, dependencies: [active?.entry.id, active?.mediaIndex, direction, transitionMode] });
 
   if (!active) {
     return (
@@ -165,6 +228,7 @@ function MemoryStage({ items, activeIndex, direction, transitionMode, moveMoment
 
   return (
     <div
+      ref={stageRef}
       className={`carousel-stage ${hasMultipleChapters ? "" : "is-single"}`}
       onPointerDown={(event) => {
         if (hasMultipleMoments && event.pointerType !== "mouse") pointerStart.current = event.clientX;
@@ -188,7 +252,7 @@ function MemoryStage({ items, activeIndex, direction, transitionMode, moveMoment
 
       <div className="carousel-focus">
         <div
-          className={`carousel-active-media ${transitionMode === "tap" ? "tap-reveal" : direction > 0 ? "slide-forward" : "slide-backward"}`}
+          className="carousel-active-media"
           key={`${active.entry.id}-${active.mediaIndex}`}
         >
           <span className="photo-tape photo-tape-left" aria-hidden="true" />
@@ -386,19 +450,33 @@ export function HomeApp() {
     return () => document.removeEventListener("keydown", handleKeyboard);
   }, [moveChapter]);
 
-  function moveThreadWithPointer(event) {
-    if (event.pointerType === "touch") return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 8;
-    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 6;
-    event.currentTarget.style.setProperty("--thread-shift-x", `${x.toFixed(2)}px`);
-    event.currentTarget.style.setProperty("--thread-shift-y", `${y.toFixed(2)}px`);
-  }
-
-  function resetThreadPosition(event) {
-    event.currentTarget.style.setProperty("--thread-shift-x", "0px");
-    event.currentTarget.style.setProperty("--thread-shift-y", "0px");
-  }
+  useMotion((reducedMotion) => {
+    const main = mainRef.current;
+    if (!main) return;
+    const spinner = main.querySelector(".home-loading svg");
+    if (spinner && !reducedMotion) gsap.to(spinner, { rotation: 360, duration: 1, ease: "none", repeat: -1 });
+    if (loading) return;
+    const cleanup = [...main.querySelectorAll(".chapter-navigation button")].map((button) => bindHover(
+      button, button, { borderColor: "#c5496a", backgroundColor: "#fff0f4" }, { borderColor: "#e5c6cf", backgroundColor: "#ffffff" }, reducedMotion
+    ));
+    const media = gsap.matchMedia(main);
+    if (!reducedMotion) media.add("(min-width: 901px) and (pointer: fine)", () => {
+      const layers = [...main.querySelectorAll(".memory-thread-line, .memory-thread-stations")];
+      const followers = layers.map((layer) => ({ x: gsap.quickTo(layer, "x", { duration: 0.42, ease: "power3.out" }), y: gsap.quickTo(layer, "y", { duration: 0.42, ease: "power3.out" }) }));
+      const move = (event) => {
+        if (event.pointerType === "touch") return;
+        const bounds = main.getBoundingClientRect();
+        const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 8;
+        const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 6;
+        followers.forEach((follow) => { follow.x(x); follow.y(y); });
+      };
+      const reset = () => followers.forEach((follow) => { follow.x(0); follow.y(0); });
+      main.addEventListener("pointermove", move);
+      main.addEventListener("pointerleave", reset);
+      return () => { main.removeEventListener("pointermove", move); main.removeEventListener("pointerleave", reset); };
+    });
+    return () => { cleanup.forEach((dispose) => dispose()); media.revert(); };
+  }, { scope: mainRef, dependencies: [loading, chapterStops.length] });
 
   return (
     <div className="home-app cute-home">
@@ -411,8 +489,6 @@ export function HomeApp() {
         className="scrapbook-main"
         ref={mainRef}
         style={{ "--thread-accent": threadPalette.accent, "--thread-soft": threadPalette.soft }}
-        onPointerMove={moveThreadWithPointer}
-        onPointerLeave={resetThreadPosition}
       >
         <MemoryThread items={carouselItems} activeIndex={activeIndex} select={selectMemory} />
         <span className="cute-sticker sticker-you" aria-hidden="true">you + me</span>
@@ -424,7 +500,7 @@ export function HomeApp() {
         </div>
 
         {loading ? (
-          <div className="home-loading"><RefreshCw className="animate-spin" /><span>Menyiapkan kenangan kita</span></div>
+          <div className="home-loading"><RefreshCw /><span>Menyiapkan kenangan kita</span></div>
         ) : error && !carouselItems.length ? (
           <div className="home-error"><strong>Koneksi terputus</strong><span>{error}</span><button type="button" onClick={loadData}>Coba lagi</button></div>
         ) : (

@@ -75,18 +75,11 @@
   color: #fff5f8;
   cursor: pointer;
   font-size: 0.8rem;
-  transition: background 150ms ease, border-color 150ms ease;
 }
 
 .memory-viewer-close {
   width: 44px;
   padding: 10px;
-}
-
-.memory-viewer-close:hover,
-.memory-viewer-navigation:hover {
-  border-color: #eaa9be88;
-  background: #eaa9be20;
 }
 
 .memory-viewer-close:focus-visible,
@@ -203,12 +196,5 @@
   .memory-viewer-navigation svg {
     width: 16px;
     height: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .memory-viewer-close,
-  .memory-viewer-navigation {
-    transition: none;
   }
 }

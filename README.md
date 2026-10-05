@@ -7,7 +7,7 @@ Arsip kenangan pribadi berbasis React dengan carousel foto/video, soundtrack Spo
 - React 19 untuk halaman publik dan panel admin
 - Vite untuk build production
 - Tailwind CSS 4 sebagai fondasi visual system
-- Animasi CSS ringan untuk transisi carousel dan antarmuka
+- GSAP dan `@gsap/react` untuk transisi carousel, jalur kenangan, interaksi, loading, dan animasi admin
 - Lucide React untuk ikon
 - Node.js API tanpa framework di `app-handler.js`
 - Vercel Blob atau Google Cloud untuk media dan metadata
@@ -91,6 +91,7 @@ DISABLE_LOCAL_SEED=true
 - `src/admin/` komponen dashboard admin
 - `src/components/` komponen bersama
 - `src/lib/` client API dan utilitas media
+- `src/lib/motion.js` integrasi GSAP dengan cleanup React dan dukungan `prefers-reduced-motion`
 - `src/styles.css` Tailwind dan visual system
 - `vite.config.mjs` build multi-page dan pemindahan admin ke area terlindungi
 - `app-handler.js` API, autentikasi, Spotify, dan storage

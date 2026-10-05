@@ -1,9 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HomeApp } from "./home/HomeApp";
+import { startBootMotion } from "./lib/boot-motion";
 import "./home.css";
 
-createRoot(document.getElementById("root")).render(
+const container = document.getElementById("root");
+startBootMotion(container);
+
+createRoot(container).render(
   <StrictMode>
     <HomeApp />
   </StrictMode>

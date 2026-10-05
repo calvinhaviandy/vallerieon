@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { ChevronLeft, ChevronRight, Heart, X } from "lucide-react";
 import { MediaAsset } from "../components/MediaAsset";
+import { gsap, useMotion } from "../lib/motion";
 import "./memory-viewer.css";
 
 export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
@@ -9,6 +10,73 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
   const counterId = useId();
   const hasMultipleMoments = item.mediaCount > 1;
   const mediaType = item.media?.type === "video" ? "Video" : "Foto";
+
+  useMotion((reducedMotion) => {
+    const shell = dialogRef.current.querySelector(".memory-viewer-shell");
+    if (reducedMotion) {
+      gsap.set(shell, { opacity: 1, y: 0 });
+      return;
+    }
+    gsap.fromTo(shell, { opacity: 0, y: 8 }, {
+      opacity: 1,
+      y: 0,
+      duration: 0.24,
+      ease: "power2.out",
+      clearProps: "opacity,transform"
+    });
+  }, { scope: dialogRef });
+
+  useMotion((reducedMotion) => {
+    const stage = dialogRef.current.querySelector(".memory-viewer-stage");
+    if (reducedMotion) {
+      gsap.set(stage, { opacity: 1 });
+      return;
+    }
+    gsap.fromTo(stage, { opacity: 0.75 }, {
+      opacity: 1,
+      duration: 0.2,
+      ease: "power1.out",
+      clearProps: "opacity"
+    });
+  }, { scope: dialogRef, dependencies: [item.entry.id, item.mediaIndex] });
+
+  useMotion((reducedMotion) => {
+    const buttons = dialogRef.current.querySelectorAll(".memory-viewer-close, .memory-viewer-navigation");
+    const removers = [];
+    const context = gsap.context(() => {}, dialogRef);
+    buttons.forEach((button) => {
+      let hovered = false;
+      let focused = false;
+      const update = () => context.add(() => {
+        const highlighted = hovered || focused;
+        gsap.to(button, {
+          backgroundColor: highlighted ? "rgba(234, 169, 190, 0.125)" : "rgba(255, 255, 255, 0.03)",
+          borderColor: highlighted ? "rgba(234, 169, 190, 0.53)" : "rgba(255, 255, 255, 0.14)",
+          duration: reducedMotion ? 0 : 0.15,
+          ease: "power1.out",
+          overwrite: "auto"
+        });
+      });
+      const enter = (event) => {
+        if (event.pointerType === "touch") return;
+        hovered = true;
+        update();
+      };
+      const leave = () => { hovered = false; update(); };
+      const focus = () => { focused = button.matches(":focus-visible"); update(); };
+      const blur = () => { focused = false; update(); };
+      const bindings = [["pointerenter", enter], ["pointerleave", leave], ["focus", focus], ["blur", blur]];
+      bindings.forEach(([type, listener]) => button.addEventListener(type, listener));
+      if (button.matches(":hover") && window.matchMedia("(hover: hover)").matches) hovered = true;
+      focused = button.matches(":focus-visible");
+      if (hovered || focused) update();
+      removers.push(() => bindings.forEach(([type, listener]) => button.removeEventListener(type, listener)));
+    });
+    return () => {
+      removers.forEach((remove) => remove());
+      context.revert();
+    };
+  }, { scope: dialogRef, dependencies: [hasMultipleMoments] });
 
   useEffect(() => {
     const dialog = dialogRef.current;

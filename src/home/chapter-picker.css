@@ -68,11 +68,6 @@
   width: 1rem;
   height: 1rem;
   color: #ad4666;
-  transition: transform 160ms ease;
-}
-
-.chapter-picker[open] .chapter-picker-chevron {
-  transform: rotate(180deg);
 }
 
 .chapter-picker-list {
@@ -101,12 +96,6 @@
   text-align: left;
   cursor: pointer;
   scroll-snap-align: start;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-
-.chapter-picker-card:hover {
-  border-color: #ba7d93;
-  background: #fff8fa;
 }
 
 .chapter-picker-card.is-active {
@@ -223,12 +212,5 @@
 
   .chapter-picker-card {
     flex-basis: min(16rem, 85vw);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chapter-picker-chevron,
-  .chapter-picker-card {
-    transition: none;
   }
 }
