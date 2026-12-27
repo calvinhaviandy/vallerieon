@@ -25,7 +25,8 @@ Arsip kenangan pribadi berbasis React dengan garis waktu foto/video, soundtrack 
 - Draft deskripsi AI dari judul dan foto yang dipilih di panel admin
 - Kompresi gambar di browser sebelum upload
 - Sinkronisasi langsung antara tab admin dan halaman publik
-- Admin hanya dapat dibuka melalui shortcut dan cookie entry sementara
+- Amplop pembuka dengan pertanyaan rahasia: tanpa jawaban yang benar, server tidak mengirim foto, cerita, maupun lagu
+- Admin dibuka dari tombol "Masuk admin" atau shortcut, lalu dengan password
 - Spotify Embed dimuat hanya setelah tombol play ditekan
 
 ## Development
@@ -43,7 +44,17 @@ npm start
 http://localhost:3000
 ```
 
-Panel admin dibuka dari halaman utama dengan `Ctrl + Alt + A`. Password lokal default adalah `galleryofus`; gunakan `ADMIN_PASSWORD` untuk menggantinya.
+Panel admin dibuka dari tombol "Masuk admin" di amplop atau di bagian paling bawah galeri, atau dengan `Ctrl + Alt + A` (Mac: `Control + Option + A`). Password lokal default adalah `galleryofus`; gunakan `ADMIN_PASSWORD` untuk menggantinya.
+
+## Amplop pembuka
+
+Pertanyaan dan jawabannya diatur di panel admin, bagian "Pertanyaan rahasia". Selama belum diisi, amplop hanya menjadi pembuka dan siapa pun yang punya link bisa melihat galeri.
+
+- Jawaban disimpan sebagai hash di penyimpanan data (`data/gate.json`), bukan di repository dan tidak pernah dikirim ke browser.
+- Huruf besar, spasi, dan tanda baca pada jawaban diabaikan.
+- Setelah 8 jawaban salah, pengunjung harus menunggu sampai 10 menit. Login admin punya batas yang sama.
+- Mengganti jawaban membuat semua orang harus menjawab lagi. Pengunjung yang sudah menjawab diingat selama 90 hari.
+- Dengan Google Cloud Storage, file foto punya URL publik sendiri dan tidak ikut terkunci. Dengan Vercel Blob dan penyimpanan lokal, foto ikut terkunci.
 
 Perintah lain:
 
@@ -74,6 +85,7 @@ OPENAI_VISION_MODEL=gpt-5.6-sol
 OPENAI_REASONING_EFFORT=medium
 BLOB_DATA_PREFIX=data
 BLOB_UPLOAD_PREFIX=uploads
+DATA_DIR=folder-data-lokal
 DISABLE_LOCAL_SEED=true
 ```
 

@@ -6,3 +6,5 @@ public/uploads/*
 
 .vercel
 public/assets/
+# Pertanyaan amplop dan hash jawabannya saat development
+data/gate.json

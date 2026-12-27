@@ -1,13 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Heart, Images, RefreshCw } from "lucide-react";
+import { Heart, Images, LockKeyhole, Mail, RefreshCw } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { createSyncChannel, request } from "../lib/api";
 import { flattenMemories } from "../lib/media";
 import { gsap, useMotion } from "../lib/motion";
 import { sortByMemoryDay } from "../lib/timeline";
+import { Envelope } from "./Envelope";
 import { MemoryTimeline } from "./MemoryTimeline";
 import { MemoryViewer } from "./MemoryViewer";
 import { MusicPlayer } from "./MusicPlayer";
+
+const OPENED_KEY = "gallery-envelope-opened";
+
+function wasOpenedHere() {
+  try {
+    return window.localStorage.getItem(OPENED_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+function rememberOpened(opened) {
+  try {
+    if (opened) window.localStorage.setItem(OPENED_KEY, "yes");
+    else window.localStorage.removeItem(OPENED_KEY);
+  } catch {
+    // Without storage the envelope simply greets every visit.
+  }
+}
 
 function getMemoryRow(id) {
   return document.querySelector(`[data-memory="${CSS.escape(id)}"]`);
@@ -28,6 +48,11 @@ function stepMemory(memories, step) {
   else if (step < 0) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// On a Mac, Option + A types "å", so the physical key counts as well.
+function isLetterA(event) {
+  return event.key.toLowerCase() === "a" || event.code === "KeyA";
+}
+
 export function HomeApp() {
   const mainRef = useRef(null);
   const openedFrom = useRef("");
@@ -36,6 +61,9 @@ export function HomeApp() {
   const [viewerIndex, setViewerIndex] = useState(-1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // null while it is open, otherwise { question }; an empty question means it
+  // is not locked and opens with a tap.
+  const [envelope, setEnvelope] = useState(null);
   const moments = useMemo(() => flattenMemories(memories), [memories]);
   const viewed = moments[viewerIndex];
 
@@ -69,11 +97,21 @@ export function HomeApp() {
         request("/api/site-config")
       ]);
       if (!Array.isArray(gallery)) throw new Error("Format galeri tidak valid.");
-      setMemories(sortByMemoryDay(gallery));
+      const sorted = sortByMemoryDay(gallery);
+      setMemories(sorted);
       setConfig(settings || {});
       setError("");
+      if (!wasOpenedHere()) setEnvelope((current) => current || { question: "" });
+      return sorted;
     } catch (loadError) {
-      setError(loadError.message || "Galeri belum bisa dimuat.");
+      if (loadError.data?.locked) {
+        setMemories([]);
+        setViewerIndex(-1);
+        setEnvelope({ question: loadError.data.question });
+      } else {
+        setError(loadError.message || "Galeri belum bisa dimuat.");
+      }
+      return null;
     } finally {
       setLoading(false);
     }
@@ -86,18 +124,45 @@ export function HomeApp() {
     return () => channel?.close();
   }, [loadData]);
 
+  async function unlock(answer) {
+    if (!envelope.question) return memories;
+    await request("/api/gate/open", { method: "POST", body: JSON.stringify({ answer }) });
+    const opened = await loadData();
+    if (!opened) throw new Error("Jawabannya benar, tapi fotonya belum bisa dimuat. Coba sekali lagi.");
+    return opened;
+  }
+
+  function enterGallery() {
+    rememberOpened(true);
+    setEnvelope(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    window.requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }));
+  }
+
+  async function closeEnvelope() {
+    try {
+      await request("/api/gate/close", { method: "POST" });
+      rememberOpened(false);
+      await loadData();
+    } catch {
+      setError("Amplopnya belum bisa ditutup.");
+    }
+  }
+
   async function openAdmin() {
     try {
       await request("/api/admin/shortcut", { method: "POST" });
       window.location.href = "/admin.html";
+      return true;
     } catch {
       setError("Panel admin belum bisa dibuka.");
+      return false;
     }
   }
 
   useEffect(() => {
     function handleKeyboard(event) {
-      if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+      if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && isLetterA(event)) {
         event.preventDefault();
         openAdmin();
         return;
@@ -114,7 +179,11 @@ export function HomeApp() {
   useMotion((reducedMotion) => {
     const spinner = mainRef.current?.querySelector(".home-loading svg");
     if (spinner && !reducedMotion) gsap.to(spinner, { rotation: 360, duration: 1, ease: "none", repeat: -1 });
-  }, { scope: mainRef, dependencies: [loading] });
+  }, { scope: mainRef, dependencies: [loading, envelope] });
+
+  if (envelope) {
+    return <Envelope question={envelope.question} onUnlock={unlock} onOpened={enterGallery} onAdmin={openAdmin} />;
+  }
 
   return (
     <div className="home-app cute-home">
@@ -123,7 +192,7 @@ export function HomeApp() {
         <p className="header-love-note"><Heart fill="currentColor" /> for us, always</p>
       </header>
 
-      <main className="scrapbook-main" ref={mainRef}>
+      <main className="scrapbook-main" ref={mainRef} tabIndex={-1}>
         {loading ? (
           <div className="home-loading"><RefreshCw /><span>Menyiapkan kenangan kita</span></div>
         ) : error && !memories.length ? (
@@ -156,8 +225,12 @@ export function HomeApp() {
       )}
 
       <footer className="cute-footer">
-        <span><Heart fill="currentColor" /> Gallery of Us</span>
-        <span>{new Date().getFullYear()}</span>
+        <span><Heart fill="currentColor" /> Gallery of Us {new Date().getFullYear()}</span>
+        {error && memories.length > 0 && <strong role="alert">{error}</strong>}
+        <nav aria-label="Pengaturan">
+          <button type="button" onClick={closeEnvelope}><Mail aria-hidden="true" /> Tutup amplop</button>
+          <button type="button" onClick={openAdmin}><LockKeyhole aria-hidden="true" /> Masuk admin</button>
+        </nav>
       </footer>
     </div>
   );

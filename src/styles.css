@@ -982,6 +982,64 @@ svg {
   font-weight: 700;
 }
 
+.gate-workspace {
+  margin-bottom: 1rem;
+  padding: 1.3rem;
+}
+
+.gate-status {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #d99a3a;
+  border-radius: 6px;
+  background: #fff4d6;
+  color: #5e410c;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.gate-status.is-locked {
+  border-color: #7dbb97;
+  background: #e6f7ed;
+  color: #1f4d34;
+}
+
+.gate-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.gate-workspace .admin-message {
+  margin-right: auto;
+}
+
+.gate-workspace .panel-submit-row {
+  justify-content: flex-end;
+}
+
+.gate-remove {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: transparent;
+  color: #a02f45;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .gate-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gate-workspace .panel-submit-row {
+    flex-wrap: wrap;
+  }
+}
+
 .admin-work-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
@@ -1264,6 +1322,7 @@ svg {
 }
 
 .audio-source-grid input,
+.gate-fields input,
 .memory-editor input[type="text"],
 .memory-editor input[type="date"],
 .memory-editor textarea {
@@ -1276,6 +1335,7 @@ svg {
 }
 
 .audio-source-grid input,
+.gate-fields input,
 .memory-editor input[type="text"],
 .memory-editor input[type="date"] {
   height: 3rem;

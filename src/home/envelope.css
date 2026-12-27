@@ -1,0 +1,323 @@
+.envelope-screen {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  overflow: hidden auto;
+  padding: 1.4rem 1rem 0.6rem;
+  background-color: #fff8fa;
+  background-image: radial-gradient(#f3dfe5 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+}
+
+.envelope-screen.is-opening {
+  overflow: hidden;
+}
+
+/* Back to front: inside, open flap, letter, front, closed flap, cord. */
+
+.envelope {
+  --flap: 10.5rem;
+  position: relative;
+  align-self: center;
+  width: min(33rem, 100%);
+  margin: 2.5rem 0;
+  perspective: 80rem;
+}
+
+.envelope-inside,
+.envelope-front {
+  border: 2px solid #31262a;
+  border-radius: 8px;
+}
+
+.envelope-inside {
+  position: absolute;
+  inset: 0;
+  background: #f39db4;
+  box-shadow: 0.45rem 0.5rem 0 #31262a;
+}
+
+.envelope-front {
+  position: relative;
+  z-index: 3;
+  padding: calc(var(--flap) + 4.6rem) 1.6rem 1.6rem;
+  background: #ffc8d6;
+  /* The opening of the pocket, so the letter can come out of it. */
+  clip-path: polygon(0 0, 50% calc(var(--flap) * 0.92), 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope-mouth,
+.envelope-folds {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--flap) * 0.92);
+  fill: none;
+  stroke: #31262a;
+  stroke-width: 4;
+}
+
+.envelope-folds {
+  top: calc(var(--flap) * 0.92);
+  height: calc(100% - var(--flap) * 0.92);
+  stroke: #e58aa3;
+  stroke-width: 2;
+}
+
+.envelope-mouth path,
+.envelope-folds path,
+.envelope-flap path {
+  vector-effect: non-scaling-stroke;
+}
+
+.envelope-letter {
+  position: absolute;
+  z-index: 2;
+  top: 0.9rem;
+  left: 50%;
+  width: min(17rem, 66%);
+  margin-left: calc(min(17rem, 66%) / -2);
+  padding: 0.7rem 0.7rem 0.5rem;
+  border: 2px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.envelope-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: #b9f3d0;
+  object-fit: cover;
+}
+
+.envelope-letter p {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.envelope-flap {
+  position: absolute;
+  z-index: 4;
+  top: 1px;
+  right: 1px;
+  left: 1px;
+  height: var(--flap);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.envelope-flap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: #31262a;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.envelope-flap-outside {
+  fill: #ffb1c5;
+}
+
+.envelope-flap-lining {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.envelope-flap-lining i {
+  position: absolute;
+  inset: 0;
+  background-color: #b9f3d0;
+  background-image: radial-gradient(circle, #fff 0.26rem, transparent 0.29rem), radial-gradient(circle, #fff 0.26rem, transparent 0.29rem);
+  background-position: 0 0, 0.95rem 0.95rem;
+  background-size: 1.9rem 1.9rem;
+  clip-path: polygon(0 0, 100% 0, 53% 95%, 50% 98.5%, 47% 95%);
+}
+
+.envelope-flap-lining svg {
+  fill: none;
+}
+
+.envelope-flap .flap-button {
+  inset: auto auto 0.5rem 50%;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-left: -1.45rem;
+}
+
+.cord {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--flap) - 4.2rem);
+  left: 50%;
+  width: 8.7rem;
+  height: 8.7rem;
+  margin-left: -4.35rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cord path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cord-outline {
+  stroke: #31262a;
+  stroke-width: 5;
+}
+
+.cord-thread {
+  stroke: #d8486d;
+  stroke-width: 2.6;
+}
+
+.cord-button-shadow,
+.cord-button-hole {
+  fill: #31262a;
+  stroke: none;
+}
+
+.cord-button {
+  fill: #ffe58f;
+  stroke: #31262a;
+  stroke-width: 2;
+}
+
+.cord-button-ring {
+  fill: none;
+  stroke: #31262a;
+  stroke-width: 1.4;
+}
+
+/* The question sits on a cloth label sewn onto the front. */
+
+.envelope-label {
+  position: relative;
+  padding: 1.1rem 1.2rem 0.9rem;
+  border: 2px solid #31262a;
+  border-radius: 5px;
+  outline: 2px dashed #e58aa3;
+  outline-offset: -8px;
+  background: #fff;
+  text-align: center;
+}
+
+.envelope-label h1 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  font-weight: 400;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.envelope-answer {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.envelope-answer input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid #31262a;
+  border-radius: 5px;
+  background: #fff8fa;
+  color: #31262a;
+  font-size: 1.05rem;
+}
+
+.envelope-answer input::placeholder {
+  color: #8d6572;
+}
+
+.envelope-label button {
+  min-height: 3rem;
+  padding: 0 1.2rem;
+  border: 1.5px solid #31262a;
+  border-radius: 5px;
+  background: #ff7f9e;
+  color: #31262a;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.envelope-label button:hover {
+  background: #ffe58f;
+}
+
+.envelope-label > button {
+  margin-top: 0.9rem;
+}
+
+.envelope-label p {
+  min-height: 1.4em;
+  margin: 0.6rem 0 0;
+  color: #7c5a66;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.envelope-label p.is-wrong {
+  color: #a72f50;
+  font-weight: 600;
+}
+
+.envelope-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 0;
+  background: transparent;
+  color: #7c5a66;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-decoration-color: #dcbcc7;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.envelope-admin:hover {
+  color: #31262a;
+}
+
+.envelope-admin svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@media (max-width: 560px) {
+  .envelope {
+    --flap: 8.6rem;
+    margin: 1.6rem 0;
+  }
+
+  .envelope-front {
+    padding: calc(var(--flap) + 4.4rem) 0.9rem 1rem;
+  }
+
+  .envelope-label {
+    padding: 1.1rem 1rem 0.8rem;
+  }
+}

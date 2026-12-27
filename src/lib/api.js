@@ -27,6 +27,7 @@ export async function request(path, options = {}) {
     const hint = data.detail?.hint ? ` ${data.detail.hint}` : "";
     const error = new Error(`${data.error || "Terjadi kesalahan."}${detail}${hint}`);
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 
