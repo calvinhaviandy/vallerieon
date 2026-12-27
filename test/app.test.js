@@ -1,5 +1,8 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
 const { after, before, test } = require("node:test");
 
 process.env.ADMIN_PASSWORD = "galleryofus-test";
@@ -9,6 +12,7 @@ process.env.SPOTIFY_CLIENT_SECRET = "spotify-test-secret";
 process.env.OPENAI_API_KEY = "openai-test-key";
 process.env.OPENAI_VISION_MODEL = "gpt-test-vision";
 process.env.OPENAI_REASONING_EFFORT = "medium";
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-test-"));
 
 const { createRequestHandler, testUtils } = require("../app-handler");
 
@@ -79,6 +83,7 @@ before(async () => {
 });
 
 after(async () => {
+  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
   await new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });

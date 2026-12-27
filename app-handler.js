@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { createGate, createThrottle, isRightAnswer } = require("./gate");
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "galleryofus";
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || ADMIN_PASSWORD;
@@ -65,13 +66,15 @@ const COOKIE_SECURE = IS_PRODUCTION || COOKIE_SAMESITE.toLowerCase() === "none";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PROTECTED_DIR = path.join(__dirname, "protected");
 const UPLOADS_DIR = path.join(PUBLIC_DIR, "uploads");
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
 const GALLERY_FILE = path.join(DATA_DIR, "gallery.json");
 const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
+const GATE_FILE = path.join(DATA_DIR, "gate.json");
 const BLOB_DATA_PREFIX = process.env.BLOB_DATA_PREFIX || "data";
 const BLOB_UPLOAD_PREFIX = process.env.BLOB_UPLOAD_PREFIX || "uploads";
 const BLOB_GALLERY_PATH = `${BLOB_DATA_PREFIX}/gallery.json`;
 const BLOB_SETTINGS_PATH = `${BLOB_DATA_PREFIX}/settings.json`;
+const BLOB_GATE_PATH = `${BLOB_DATA_PREFIX}/gate.json`;
 const DEFAULT_SETTINGS = {
   heartSlots: 41,
   anniversaryDate: "",
@@ -82,6 +85,16 @@ const DEFAULT_SETTINGS = {
   musicStoragePath: "",
   spotifyTrack: null
 };
+const DAY_MS = 1000 * 60 * 60 * 24;
+const ADMIN_SESSION_MS = DAY_MS * 14;
+const ADMIN_ENTRY_MS = 1000 * 60 * 5;
+const GUEST_SESSION_MS = DAY_MS * 90;
+const GATE_CACHE_MS = 1000 * 30;
+const TRY_WINDOW_MS = 1000 * 60 * 10;
+const loginThrottle = createThrottle({ limit: 8, windowMs: TRY_WINDOW_MS });
+const guessThrottle = createThrottle({ limit: 8, windowMs: TRY_WINDOW_MS });
+// Someone who keeps changing address still runs into this one.
+const sharedGuessThrottle = createThrottle({ limit: 120, windowMs: TRY_WINDOW_MS });
 const MAX_FILES_PER_MEMORY = 12;
 const MAX_MEDIA_PER_MEMORY = 24;
 const MAX_DECODED_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -169,7 +182,8 @@ function readLocalSettings() {
 
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8"
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
   });
   res.end(JSON.stringify(payload));
 }
@@ -211,36 +225,15 @@ function applyCors(req, res) {
   res.setHeader("Vary", "Origin");
 }
 
-function getSessionCookieParts(value, maxAge) {
-  const cookieParts = [
-    `session=${value}`,
+function setCookie(res, name, value, maxAgeMs) {
+  res.setHeader("Set-Cookie", [
+    `${name}=${value}`,
     "HttpOnly",
     "Path=/",
     `SameSite=${COOKIE_SAMESITE}`,
-    `Max-Age=${maxAge}`
-  ];
-
-  if (COOKIE_SECURE) {
-    cookieParts.push("Secure");
-  }
-
-  return cookieParts;
-}
-
-function getAdminEntryCookieParts(value, maxAge) {
-  const cookieParts = [
-    `admin_entry=${value}`,
-    "HttpOnly",
-    "Path=/",
-    `SameSite=${COOKIE_SAMESITE}`,
-    `Max-Age=${maxAge}`
-  ];
-
-  if (COOKIE_SECURE) {
-    cookieParts.push("Secure");
-  }
-
-  return cookieParts;
+    `Max-Age=${Math.floor(maxAgeMs / 1000)}`,
+    ...(COOKIE_SECURE ? ["Secure"] : [])
+  ].join("; "));
 }
 
 function parseCookies(req) {
@@ -282,69 +275,65 @@ function signaturesMatch(received, expected) {
     crypto.timingSafeEqual(receivedBuffer, expectedBuffer);
 }
 
-function createSessionToken() {
-  const payload = toBase64Url(
-    JSON.stringify({
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 14
-    })
-  );
+// The purpose is part of what is signed: a token handed out for one door must
+// never open another one.
+function createToken(purpose, lifetimeMs, details = {}) {
+  const payload = toBase64Url(JSON.stringify({ ...details, purpose, exp: Date.now() + lifetimeMs }));
   return `${payload}.${signSession(payload)}`;
 }
 
-function createAdminEntryToken() {
-  const payload = toBase64Url(
-    JSON.stringify({
-      purpose: "admin-entry",
-      exp: Date.now() + 1000 * 60 * 5
-    })
-  );
-  return `${payload}.${signSession(payload)}`;
-}
-
-function verifySessionToken(token) {
+function readToken(token, purpose) {
   if (!token || !token.includes(".")) {
-    return false;
+    return null;
   }
 
   const [payload, signature] = token.split(".");
   if (!signaturesMatch(signature, signSession(payload))) {
-    return false;
+    return null;
   }
 
   try {
     const parsed = JSON.parse(fromBase64Url(payload));
-    return typeof parsed.exp === "number" && parsed.exp > Date.now();
+    return parsed.purpose === purpose && typeof parsed.exp === "number" && parsed.exp > Date.now()
+      ? parsed
+      : null;
   } catch {
-    return false;
-  }
-}
-
-function verifyAdminEntryToken(token) {
-  if (!token || !token.includes(".")) {
-    return false;
-  }
-
-  const [payload, signature] = token.split(".");
-  if (!signaturesMatch(signature, signSession(payload))) {
-    return false;
-  }
-
-  try {
-    const parsed = JSON.parse(fromBase64Url(payload));
-    return parsed.purpose === "admin-entry" && typeof parsed.exp === "number" && parsed.exp > Date.now();
-  } catch {
-    return false;
+    return null;
   }
 }
 
 function isAuthenticated(req) {
-  const cookies = parseCookies(req);
-  return verifySessionToken(cookies.session);
+  return Boolean(readToken(parseCookies(req).session, "admin"));
 }
 
 function hasAdminEntry(req) {
-  const cookies = parseCookies(req);
-  return verifyAdminEntryToken(cookies.admin_entry);
+  return Boolean(readToken(parseCookies(req).admin_entry, "admin-entry"));
+}
+
+// Everything in the archive goes through here. Reading the gate may throw, and
+// then nothing is shown: a storage hiccup must not open the envelope.
+async function canView(req) {
+  if (isAuthenticated(req)) return true;
+  const gate = await readGate();
+  return !gate || readToken(parseCookies(req).guest, "guest")?.gate === gate.id;
+}
+
+async function sendLocked(res) {
+  const gate = await readGate();
+  sendJson(res, 401, { error: "Amplopnya masih tertutup.", locked: true, question: gate?.question || "" });
+}
+
+function getClientKey(req) {
+  // Vercel overwrites this header; anywhere else the visitor could make it up.
+  const address = ((process.env.VERCEL && req.headers["x-real-ip"]) || req.socket?.remoteAddress || "unknown")
+    .replace(/^::ffff:(?=\d+\.)/, "");
+  // One home gets a whole block of IPv6 addresses, so count the block.
+  return address.includes(":") ? address.split(":").slice(0, 4).join(":") : address;
+}
+
+function sendTooManyTries(res, waitMs) {
+  const minutes = Math.max(1, Math.ceil(waitMs / 60000));
+  sendJson(res, 429, { error: `Terlalu banyak percobaan. Coba lagi ${minutes} menit lagi.` });
 }
 
 function getGoogleClientOptions() {
@@ -759,6 +748,53 @@ async function writeSettings(settings) {
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf8");
 }
 
+let gateCache = null;
+
+async function loadGate() {
+  let stored = null;
+
+  if (USE_VERCEL_BLOB) {
+    const { get } = await getVercelBlobClient();
+    const blob = await get(BLOB_GATE_PATH, { access: "private", useCache: false, token: BLOB_READ_WRITE_TOKEN });
+    stored = blob?.stream ? JSON.parse(await streamToString(blob.stream)) : null;
+  } else if (USE_GOOGLE_CLOUD) {
+    const db = await getFirestoreClient();
+    const snapshot = await db.collection("settings").doc("gate").get();
+    stored = snapshot.exists ? snapshot.data() : null;
+  } else if (fs.existsSync(GATE_FILE)) {
+    stored = JSON.parse(fs.readFileSync(GATE_FILE, "utf8"));
+  }
+
+  return stored?.answerHash ? stored : null;
+}
+
+// Every photo asks for the gate, so remember it briefly.
+function readGate() {
+  if (!gateCache || gateCache.expiresAt <= Date.now()) {
+    const entry = { expiresAt: Date.now() + GATE_CACHE_MS, gate: loadGate() };
+    gateCache = entry;
+    entry.gate.catch(() => {
+      if (gateCache === entry) gateCache = null;
+    });
+  }
+  return gateCache.gate;
+}
+
+async function writeGate(gate) {
+  const stored = gate || {};
+
+  if (USE_VERCEL_BLOB) {
+    await writeBlobJson(BLOB_GATE_PATH, stored);
+  } else if (USE_GOOGLE_CLOUD) {
+    const db = await getFirestoreClient();
+    await db.collection("settings").doc("gate").set(stored);
+  } else {
+    fs.writeFileSync(GATE_FILE, JSON.stringify(stored, null, 2), "utf8");
+  }
+
+  gateCache = null;
+}
+
 function parseBody(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
@@ -1024,7 +1060,7 @@ function getPublicStorageUrl(storagePath) {
   return `https://storage.googleapis.com/${bucketName}/${encodedPath}`;
 }
 
-function serveStatic(req, res, pathOverride = "") {
+async function serveStatic(req, res, pathOverride = "") {
   const requestPath = pathOverride || (req.url === "/" ? "/index.html" : decodeURIComponent(req.url.split("?")[0]));
 
   let baseDir = PUBLIC_DIR;
@@ -1057,6 +1093,12 @@ function serveStatic(req, res, pathOverride = "") {
     return;
   }
 
+  const isUpload = !path.relative(UPLOADS_DIR, filePath).startsWith("..");
+  if (isUpload && !(await canView(req))) {
+    await sendLocked(res);
+    return;
+  }
+
   const ext = path.extname(filePath).toLowerCase();
   const contentType = mimeTypes[ext] || "application/octet-stream";
 
@@ -1067,7 +1109,8 @@ function serveStatic(req, res, pathOverride = "") {
     }
     res.writeHead(200, {
       "Content-Type": contentType,
-      ...(baseDir === PROTECTED_DIR ? { "Cache-Control": "no-store" } : {})
+      ...(baseDir === PROTECTED_DIR ? { "Cache-Control": "no-store" } : {}),
+      ...(isUpload ? { "Cache-Control": "private, max-age=3600" } : {})
     });
     res.end(data);
   });
@@ -1312,9 +1355,15 @@ async function handleApi(req, res, options = {}) {
       return;
     }
 
+    // Only uploads: the same store also holds the settings and the gate itself.
     const blobPath = requestUrl.searchParams.get("path") || "";
-    if (!blobPath || blobPath.includes("..") || blobPath.startsWith("/")) {
+    if (!blobPath.startsWith(`${BLOB_UPLOAD_PREFIX}/`) || blobPath.includes("..")) {
       sendText(res, 400, "Invalid blob path");
+      return;
+    }
+
+    if (!(await canView(req))) {
+      await sendLocked(res);
       return;
     }
 
@@ -1331,10 +1380,15 @@ async function handleApi(req, res, options = {}) {
 
     res.writeHead(200, {
       "Content-Type": blob.blob.contentType || "application/octet-stream",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "private, max-age=3600",
       ...(blob.blob.size ? { "Content-Length": String(blob.blob.size) } : {})
     });
     await pipeWebStreamToResponse(blob.stream, res);
+    return;
+  }
+
+  if (req.method === "GET" && (pathname === "/api/gallery" || pathname === "/api/site-config") && !(await canView(req))) {
+    await sendLocked(res);
     return;
   }
 
@@ -1351,44 +1405,68 @@ async function handleApi(req, res, options = {}) {
     return;
   }
 
-  if (req.method === "POST" && pathname === "/api/admin/shortcut") {
-    const token = createAdminEntryToken();
-    const cookieParts = getAdminEntryCookieParts(token, 300);
+  if (req.method === "POST" && pathname === "/api/gate/open") {
+    const body = await parseBody(req).catch(() => null);
+    const gate = await readGate();
+    if (!gate) {
+      sendJson(res, 200, { success: true });
+      return;
+    }
 
-    res.writeHead(200, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Set-Cookie": cookieParts.join("; ")
-    });
-    res.end(JSON.stringify({ success: true }));
+    const client = getClientKey(req);
+    const waitMs = guessThrottle.take(client) || sharedGuessThrottle.take("everyone");
+    if (waitMs) {
+      sendTooManyTries(res, waitMs);
+      return;
+    }
+
+    if (!(await isRightAnswer(gate, body?.answer))) {
+      sendJson(res, 401, { error: "Bukan itu. Coba ingat-ingat lagi." });
+      return;
+    }
+
+    guessThrottle.clear(client);
+    sharedGuessThrottle.forgive("everyone");
+    setCookie(res, "guest", createToken("guest", GUEST_SESSION_MS, { gate: gate.id }), GUEST_SESSION_MS);
+    sendJson(res, 200, { success: true });
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/gate/close") {
+    setCookie(res, "guest", "", 0);
+    sendJson(res, 200, { success: true });
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/admin/shortcut") {
+    setCookie(res, "admin_entry", createToken("admin-entry", ADMIN_ENTRY_MS), ADMIN_ENTRY_MS);
+    sendJson(res, 200, { success: true });
     return;
   }
 
   if (req.method === "POST" && pathname === "/api/admin/login") {
     const body = await parseBody(req).catch(() => null);
+    const client = getClientKey(req);
+    const waitMs = loginThrottle.take(client);
+    if (waitMs) {
+      sendTooManyTries(res, waitMs);
+      return;
+    }
+
     if (!body || body.password !== ADMIN_PASSWORD) {
       sendJson(res, 401, { error: "Password salah." });
       return;
     }
 
-    const token = createSessionToken();
-    const cookieParts = getSessionCookieParts(token, 1209600);
-
-    res.writeHead(200, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Set-Cookie": cookieParts.join("; ")
-    });
-    res.end(JSON.stringify({ success: true }));
+    loginThrottle.clear(client);
+    setCookie(res, "session", createToken("admin", ADMIN_SESSION_MS), ADMIN_SESSION_MS);
+    sendJson(res, 200, { success: true });
     return;
   }
 
   if (req.method === "POST" && pathname === "/api/admin/logout") {
-    const cookieParts = getSessionCookieParts("", 0);
-
-    res.writeHead(200, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Set-Cookie": cookieParts.join("; ")
-    });
-    res.end(JSON.stringify({ success: true }));
+    setCookie(res, "session", "", 0);
+    sendJson(res, 200, { success: true });
     return;
   }
 
@@ -1399,6 +1477,26 @@ async function handleApi(req, res, options = {}) {
 
   if (!isAuthenticated(req)) {
     sendJson(res, 401, { error: "Akses admin ditolak." });
+    return;
+  }
+
+  if (pathname === "/api/admin/gate" && ["GET", "PUT", "DELETE"].includes(req.method)) {
+    if (req.method === "PUT") {
+      const body = await parseBody(req).catch(() => null);
+      let gate;
+      try {
+        gate = await createGate(body, await readGate());
+      } catch (error) {
+        sendJson(res, 400, { error: error.message });
+        return;
+      }
+      await writeGate(gate);
+    }
+    if (req.method === "DELETE") await writeGate(null);
+
+    // The answer itself is never stored, so there is nothing more to show.
+    const gate = await readGate();
+    sendJson(res, 200, { locked: Boolean(gate), question: gate?.question || "" });
     return;
   }
 
@@ -1806,7 +1904,7 @@ async function createRequestHandler(options = {}) {
         requestUrl.searchParams.get("__gallery_page") === "admin";
 
       if (isAdminRewrite) {
-        serveStatic(req, res, "/admin.html");
+        await serveStatic(req, res, "/admin.html");
         return;
       }
 
@@ -1823,12 +1921,12 @@ async function createRequestHandler(options = {}) {
       }
 
       if (req.url.startsWith("/admin.html") || req.url.startsWith("/admin.js")) {
-        serveStatic(req, res);
+        await serveStatic(req, res);
         return;
       }
 
       if (serveStaticFiles) {
-        serveStatic(req, res);
+        await serveStatic(req, res);
         return;
       }
 

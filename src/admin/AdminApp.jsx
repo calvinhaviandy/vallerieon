@@ -298,6 +298,99 @@ function TrackCopy({ track, label }) {
   );
 }
 
+function GatePanel({ onUnauthorized, announce }) {
+  const [gate, setGate] = useState(null);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState(null);
+
+  function show(nextGate) {
+    setGate(nextGate);
+    setQuestion(nextGate.question);
+    setAnswer("");
+  }
+
+  const handleError = useCallback((error) => {
+    if (error.status === 401) onUnauthorized();
+    else setMessage({ text: error.message, type: "error" });
+  }, [onUnauthorized]);
+
+  useEffect(() => {
+    request("/api/admin/gate").then(show).catch(handleError);
+  }, [handleError]);
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy("save");
+    setMessage(null);
+    try {
+      show(await request("/api/admin/gate", { method: "PUT", body: JSON.stringify({ question: question.trim(), answer }) }));
+      const text = answer.trim()
+        ? "Mulai sekarang semua orang harus menjawab dulu, termasuk yang pernah masuk."
+        : "Pertanyaannya diganti. Jawabannya tetap yang lama.";
+      setMessage({ text, type: "success" });
+      announce({ type: "success", title: "Amplop terkunci", text });
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function removeLock() {
+    if (!window.confirm("Buka kuncinya? Siapa pun yang punya link bisa melihat semua foto lagi.")) return;
+    setBusy("remove");
+    setMessage(null);
+    try {
+      show(await request("/api/admin/gate", { method: "DELETE" }));
+      setMessage({ text: "Kuncinya dibuka. Amplopnya masih ada, tapi tanpa pertanyaan.", type: "success" });
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <section id="gate-settings" className="admin-surface gate-workspace">
+      <PanelHeading eyebrow="Amplop pembuka" title="Pertanyaan rahasia" icon={LockKeyhole} />
+      {gate && (
+        <p className={`gate-status ${gate.locked ? "is-locked" : ""}`}>
+          {gate.locked
+            ? "Terkunci. Cuma yang tahu jawabannya yang bisa melihat foto dan cerita. Selama kamu login admin, kamu tidak ditanya. Untuk mencobanya, buka galeri di jendela penyamaran."
+            : "Belum dikunci. Siapa pun yang punya link bisa melihat semua foto."}
+        </p>
+      )}
+      <form onSubmit={save}>
+        <div className="gate-fields">
+          <label>
+            <span className="field-label">Pertanyaan</span>
+            <input type="text" value={question} maxLength="140" onChange={(event) => setQuestion(event.target.value)} placeholder="Kita pesan apa waktu pertama ketemu?" required />
+            <small className="field-hint">Terlihat oleh siapa pun yang membuka link, jadi jangan sampai membocorkan jawabannya.</small>
+          </label>
+          <label>
+            <span className="field-label">Jawaban</span>
+            <input type="text" value={answer} maxLength="200" onChange={(event) => setAnswer(event.target.value)} placeholder={gate?.locked ? "Kosongkan kalau tidak diganti" : "Minimal 4 huruf atau angka"} autoComplete="off" required={!gate?.locked} />
+            <small className="field-hint">Huruf besar, spasi, dan tanda baca diabaikan. Pilih yang tidak bisa ditebak dari media sosial kalian.</small>
+          </label>
+        </div>
+        <div className="panel-submit-row">
+          <Message message={message} />
+          {gate?.locked && (
+            <button className="gate-remove" type="button" onClick={removeLock} disabled={Boolean(busy)}>
+              <BusyLabel busy={busy === "remove"} busyText="Membuka"><span>Buka kunci</span></BusyLabel>
+            </button>
+          )}
+          <button className="admin-dark-button" type="submit" disabled={Boolean(busy) || !gate}>
+            <BusyLabel busy={busy === "save"} busyText="Menyimpan"><LockKeyhole /><span>{gate?.locked ? "Simpan" : "Kunci amplopnya"}</span></BusyLabel>
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function MusicPanel({ settings, onSaved, onUnauthorized, notify }) {
   const [source, setSource] = useState("spotify");
   const [selectedTrack, setSelectedTrack] = useState(null);
@@ -933,6 +1026,7 @@ function AdminSidebar() {
 
   const items = [
     ["#dashboard", "Overview", Sparkles],
+    ["#gate-settings", "Amplop", LockKeyhole],
     ["#music-settings", "Soundtrack", Music2],
     ["#memory-editor", "New chapter", ImagePlus],
     ["#memory-library", "Library", Images]
@@ -1069,6 +1163,8 @@ export function AdminApp() {
               <div><dt>Soundtrack</dt><dd>{musicSource === "spotify" ? "Spotify" : musicSource === "audio" ? "Audio" : "Off"}</dd></div>
             </dl>
           </section>
+
+          <GatePanel onUnauthorized={handleUnauthorized} announce={announce} />
 
           <div className="admin-work-grid">
             <MusicPanel
