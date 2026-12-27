@@ -1,14 +1,20 @@
 import { useEffect, useId, useRef } from "react";
-import { ChevronLeft, ChevronRight, Heart, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { MediaAsset } from "../components/MediaAsset";
+import { formatDate } from "../lib/media";
 import { gsap, useMotion } from "../lib/motion";
+import { getMemoryDay } from "../lib/timeline";
 import "./memory-viewer.css";
 
-export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
+const SWIPE_DISTANCE = 48;
+const VIDEO_CONTROLS_HEIGHT = 72;
+
+export function MemoryViewer({ item, hasPrevious, hasNext, onClose, onPrevious, onNext }) {
   const dialogRef = useRef(null);
+  const swipeStart = useRef(null);
   const headingId = useId();
   const counterId = useId();
-  const hasMultipleMoments = item.mediaCount > 1;
+  const hasNavigation = hasPrevious || hasNext;
   const mediaType = item.media?.type === "video" ? "Video" : "Foto";
 
   useMotion((reducedMotion) => {
@@ -76,7 +82,7 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
       removers.forEach((remove) => remove());
       context.revert();
     };
-  }, { scope: dialogRef, dependencies: [hasMultipleMoments] });
+  }, { scope: dialogRef, dependencies: [hasNavigation] });
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -113,7 +119,7 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
     // Keep the page's chapter shortcuts from running behind the modal.
     event.stopPropagation();
     // Focused videos keep their native arrow-key seek/volume controls.
-    if (!hasMultipleMoments || event.target.tagName === "VIDEO") return;
+    if (event.target.tagName === "VIDEO") return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       onPrevious();
@@ -122,6 +128,28 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
       event.preventDefault();
       onNext();
     }
+  }
+
+  function startSwipe(event) {
+    swipeStart.current = null;
+    if (event.touches.length !== 1) return;
+    const [touch] = event.touches;
+    // Dragging along the bottom of a video is seeking, not swiping.
+    const onVideoControls = event.target.tagName === "VIDEO" &&
+      touch.clientY > event.target.getBoundingClientRect().bottom - VIDEO_CONTROLS_HEIGHT;
+    if (!onVideoControls) swipeStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function finishSwipe(event) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || event.touches.length) return;
+    const [touch] = event.changedTouches;
+    const x = touch.clientX - start.x;
+    const y = touch.clientY - start.y;
+    if (Math.abs(x) < SWIPE_DISTANCE || Math.abs(x) < Math.abs(y)) return;
+    if (x > 0) onPrevious();
+    else onNext();
   }
 
   return (
@@ -140,7 +168,7 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
       <div className="memory-viewer-shell">
         <header className="memory-viewer-header">
           <div className="memory-viewer-heading">
-            <p>{mediaType} <span aria-hidden="true">·</span> our little archive</p>
+            <p>{formatDate(getMemoryDay(item.entry))}</p>
             <h2 id={headingId}>{item.entry.title}</h2>
           </div>
           <button
@@ -155,7 +183,12 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
           </button>
         </header>
 
-        <div className="memory-viewer-stage">
+        <div
+          className="memory-viewer-stage"
+          onTouchStart={startSwipe}
+          onTouchEnd={finishSwipe}
+          onTouchCancel={() => { swipeStart.current = null; }}
+        >
           <MediaAsset
             key={`${item.entry.id}-${item.mediaIndex}`}
             media={item.media}
@@ -166,30 +199,29 @@ export function MemoryViewer({ item, onClose, onPrevious, onNext }) {
           />
         </div>
 
-        <footer className={`memory-viewer-footer ${hasMultipleMoments ? "" : "is-single"}`}>
-          {hasMultipleMoments && (
+        <footer className={`memory-viewer-footer ${hasNavigation ? "" : "is-single"}`}>
+          {hasNavigation && (
             <button
               className="memory-viewer-navigation"
               type="button"
               onClick={onPrevious}
+              aria-disabled={!hasPrevious}
               aria-label="Lihat momen sebelumnya"
-              title="Momen sebelumnya"
             >
               <ChevronLeft aria-hidden="true" />
               <span>Sebelumnya</span>
             </button>
           )}
           <p className="memory-viewer-counter" id={counterId} aria-live="polite" aria-atomic="true">
-            <Heart aria-hidden="true" />
-            <span>Momen {item.mediaIndex + 1} dari {item.mediaCount}</span>
+            {item.mediaCount > 1 && <span>{mediaType} {item.mediaIndex + 1} dari {item.mediaCount}</span>}
           </p>
-          {hasMultipleMoments && (
+          {hasNavigation && (
             <button
               className="memory-viewer-navigation"
               type="button"
               onClick={onNext}
+              aria-disabled={!hasNext}
               aria-label="Lihat momen berikutnya"
-              title="Momen berikutnya"
             >
               <span>Berikutnya</span>
               <ChevronRight aria-hidden="true" />

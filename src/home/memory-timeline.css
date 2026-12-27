@@ -1,0 +1,548 @@
+.memory-timeline {
+  --photo-width: 25rem;
+  --gap-base: 6.5rem;
+  --gap-step: 0.62rem;
+  position: relative;
+  width: min(66rem, 100%);
+  margin: 0 auto;
+}
+
+.thread-canvas {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.thread-canvas path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.thread-ahead {
+  stroke: #d8afb9;
+  stroke-width: 1.6;
+  stroke-dasharray: 2 6;
+}
+
+.thread-outline,
+.spool-tail-outline {
+  stroke: #31262a;
+  stroke-width: 5.5;
+}
+
+.thread-yarn,
+.spool-tail {
+  stroke: #d8486d;
+  stroke-width: 3;
+}
+
+/* Opening: words and soundtrack on the left, the spool above the first photo. */
+
+.timeline-opening {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5rem;
+  row-gap: 1.6rem;
+  padding-top: 1.6rem;
+}
+
+.timeline-intro {
+  grid-column: 1;
+  align-self: end;
+}
+
+.timeline-intro h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.timeline-intro p {
+  max-width: 27rem;
+  margin: 0.9rem 0 0;
+  color: #6f535e;
+  font-size: 1rem;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.timeline-jump,
+.memory-story-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a72f50;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #e3a3b4;
+  text-underline-offset: 0.28em;
+  cursor: pointer;
+}
+
+.timeline-jump:hover,
+.memory-story-toggle:hover {
+  text-decoration-color: currentColor;
+}
+
+.timeline-player {
+  position: relative;
+  z-index: 2;
+  grid-column: 1;
+}
+
+.thread-spool {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: end;
+  justify-self: center;
+  width: 7.5rem;
+  margin-bottom: 1rem;
+}
+
+.thread-spool svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 2;
+}
+
+.thread-spool path {
+  fill: none;
+}
+
+.thread-spool [data-thread-out] {
+  position: absolute;
+  bottom: 0;
+  left: 95%;
+  width: 0;
+  height: 0;
+}
+
+.spool-shadow {
+  fill: #31262a;
+}
+
+.spool-yarn {
+  fill: #d8486d;
+}
+
+.spool-winding {
+  stroke: #a72f50;
+  stroke-width: 2;
+}
+
+.spool-body {
+  fill: none;
+  stroke: #31262a;
+  stroke-width: 2.4;
+}
+
+.spool-flange {
+  fill: #ffe58f;
+  stroke: #31262a;
+  stroke-width: 2.4;
+}
+
+.thread-spool .spool-tail-outline,
+.thread-spool .spool-tail {
+  vector-effect: non-scaling-stroke;
+}
+
+.thread-spool .spool-tail-outline {
+  stroke-width: 5.5;
+}
+
+.thread-spool .spool-tail {
+  stroke-width: 3;
+}
+
+.spool-label {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  padding: 0.1rem 0.5rem 0.18rem;
+  border: 1.5px solid #31262a;
+  border-radius: 3px;
+  background: #fff;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-style: italic;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-5deg);
+}
+
+/* One memory: the photo hangs in one column, its story sits in the other. */
+
+.memory-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory-row {
+  padding-top: calc(var(--gap-base) + var(--slack, 0) * var(--gap-step));
+  scroll-margin-top: calc(3.5rem - var(--gap-base) - var(--slack, 0) * var(--gap-step));
+}
+
+.memory-row > article,
+.memory-row.is-today {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  column-gap: 5rem;
+}
+
+.memory-hang {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  /* Opening a long story must not move the photo next to it. */
+  align-self: start;
+  justify-self: center;
+  width: min(var(--photo-width), 100%);
+}
+
+.memory-row:has(.is-featured) {
+  --photo-width: 29rem;
+}
+
+.is-right .memory-hang {
+  grid-column: 2;
+}
+
+.is-left .memory-hang {
+  grid-column: 1;
+}
+
+.memory-note {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  max-width: 27rem;
+}
+
+.is-right .memory-note {
+  grid-column: 1;
+}
+
+.is-left .memory-note {
+  grid-column: 2;
+}
+
+.clothespin {
+  position: absolute;
+  z-index: 3;
+  top: -1.25rem;
+  left: 50%;
+  width: 0.95rem;
+  height: 2.5rem;
+  margin-left: -0.475rem;
+  border: 2px solid #31262a;
+  border-radius: 3px 3px 5px 5px;
+  background: linear-gradient(#31262a, #31262a) 50% 58% / 100% 2px no-repeat, #ffe58f;
+}
+
+.memory-swing {
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+}
+
+.polaroid {
+  position: relative;
+  padding: 0.7rem 0.7rem 0;
+  border: 2px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0.6rem 0.65rem 0 var(--paper);
+}
+
+.polaroid.is-featured {
+  box-shadow: 0.75rem 0.8rem 0 var(--paper), 0.95rem 1rem 0 #31262a;
+}
+
+/* A second sheet behind the photo says there is more than one inside. */
+.polaroid.is-stacked::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  border: 2px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+  content: "";
+  transform: rotate(3deg);
+}
+
+.polaroid-strip {
+  display: flex;
+  overflow-x: auto;
+  border-radius: 3px;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.polaroid-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.polaroid-slide {
+  position: relative;
+  display: block;
+  flex: 0 0 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: #f4e9ed;
+  color: #31262a;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.polaroid-slide:focus-visible {
+  outline-offset: -4px;
+}
+
+.polaroid-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.polaroid-zoom {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1.5px solid #31262a;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.polaroid-zoom svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.polaroid-slide:hover .polaroid-zoom,
+.polaroid-slide:focus-visible .polaroid-zoom {
+  background: #ffe58f;
+}
+
+.polaroid-lip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 3rem;
+  color: #6f535e;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.polaroid-lip button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #31262a;
+  cursor: pointer;
+}
+
+.polaroid-heart {
+  position: absolute;
+  bottom: 0.85rem;
+  left: 0.95rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: #d8486d;
+}
+
+.memory-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+  color: #89626f;
+  font-size: 0.95rem;
+}
+
+.memory-date span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #a72f50;
+}
+
+.memory-date svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.memory-note h2 {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.7vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.memory-story {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.8rem 0 0;
+  color: #6f535e;
+  font-size: 1rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+}
+
+.memory-story.is-expanded {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.elapsed-tag {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0.35rem 0.8rem 0.42rem;
+  border: 1.5px solid #31262a;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 3px 3px 0 #ffc8d6;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-2deg);
+}
+
+/* The next frame is still empty. */
+
+.next-memory {
+  display: grid;
+  aspect-ratio: 5 / 4;
+  place-content: center;
+  padding: 1.5rem;
+  border: 2px dashed #b98594;
+  border-radius: 6px;
+  background: #fff8fa;
+  text-align: center;
+}
+
+.next-memory strong {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.next-memory p {
+  margin: 0.35rem 0 0;
+  text-wrap: balance;
+  color: #6f535e;
+}
+
+.is-today {
+  --photo-width: 20rem;
+}
+
+@media (max-width: 860px) {
+  .memory-timeline {
+    --photo-width: 100%;
+    --gap-base: 5rem;
+    --gap-step: 0.5rem;
+    width: min(27rem, 100%);
+  }
+
+  .timeline-opening {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    column-gap: 0.9rem;
+    row-gap: 1.1rem;
+    padding-top: 0.6rem;
+  }
+
+  .thread-spool {
+    grid-row: 1;
+    align-self: start;
+    width: 5rem;
+    margin-bottom: 0;
+  }
+
+  .spool-label {
+    padding: 0 0.3rem 0.1rem;
+    font-size: 0.66rem;
+  }
+
+  .timeline-intro {
+    align-self: start;
+  }
+
+  .timeline-player {
+    grid-column: 1 / -1;
+  }
+
+  /* Alternate the photos left and right so the thread still has to swing. */
+  .memory-row > article,
+  .memory-row.is-today {
+    display: block;
+    width: calc(100% - 2.2rem);
+  }
+
+  .memory-row.is-right > article,
+  .memory-row.is-today.is-right {
+    margin-left: auto;
+    margin-right: 0.7rem;
+  }
+
+  .memory-row:has(.is-featured) {
+    --photo-width: 100%;
+  }
+
+  .memory-note {
+    z-index: 0;
+    width: calc(100% - 1rem);
+    max-width: none;
+    margin: -0.9rem auto 0;
+    padding: 2.1rem 1rem 1.2rem;
+    border: 2px solid #31262a;
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  .next-memory {
+    width: 80%;
+    margin: 0 auto;
+  }
+}

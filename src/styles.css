@@ -1316,6 +1316,7 @@ svg {
 
 .audio-source-grid input,
 .memory-editor input[type="text"],
+.memory-editor input[type="date"],
 .memory-editor textarea {
   width: 100%;
   border: 1px solid #cfcdc5;
@@ -1326,7 +1327,8 @@ svg {
 }
 
 .audio-source-grid input,
-.memory-editor input[type="text"] {
+.memory-editor input[type="text"],
+.memory-editor input[type="date"] {
   height: 3rem;
   padding: 0 0.8rem;
   font-size: 0.78rem;
@@ -1334,6 +1336,7 @@ svg {
 
 .audio-source-grid input:focus,
 .memory-editor input[type="text"]:focus,
+.memory-editor input[type="date"]:focus,
 .memory-editor textarea:focus {
   border-color: #171814;
   box-shadow: 0 0 0 3px rgba(23, 24, 20, 0.08);
@@ -1585,6 +1588,14 @@ svg {
   resize: vertical;
   padding: 0.75rem 0.8rem;
   font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: #6d6e67;
+  font-size: 0.68rem;
   line-height: 1.5;
 }
 
@@ -2039,6 +2050,10 @@ svg {
   margin-top: 0.3rem;
   color: #92938c;
   font-size: 0.57rem;
+}
+
+.library-copy > small.is-missing-date {
+  color: #a3412a;
 }
 
 .library-actions {

@@ -436,6 +436,19 @@ function normalizeBlobGallery(items) {
   });
 }
 
+function normalizeMemoryDate(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const [year, month, day] = match ? match.slice(1).map(Number) : [];
+  const date = match ? new Date(Date.UTC(year, month - 1, day)) : null;
+  if (!date || year < 1900 || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new Error("Tanggal momen tidak valid.");
+  }
+  return text;
+}
+
 function normalizeSpotifyTrack(track) {
   if (!track || typeof track !== "object") {
     return null;
@@ -1629,7 +1642,9 @@ async function handleApi(req, res, options = {}) {
     }
 
     let decodedFiles;
+    let memoryDate;
     try {
+      memoryDate = normalizeMemoryDate(body.memoryDate);
       decodedFiles = decodeMemoryUploadFiles(uploadFiles);
     } catch (error) {
       sendJson(res, 400, { error: error.message });
@@ -1649,6 +1664,7 @@ async function handleApi(req, res, options = {}) {
       url: primaryMedia.url,
       storagePath: primaryMedia.storagePath,
       media: uploadedMedia,
+      memoryDate,
       createdAt: new Date().toISOString(),
       featured: Boolean(body.featured)
     };
@@ -1687,6 +1703,17 @@ async function handleApi(req, res, options = {}) {
       return;
     }
 
+    // Clients that do not send a date leave the stored one untouched.
+    let memoryDate = target.memoryDate || "";
+    if (body.memoryDate !== undefined) {
+      try {
+        memoryDate = normalizeMemoryDate(body.memoryDate);
+      } catch (error) {
+        sendJson(res, 400, { error: error.message });
+        return;
+      }
+    }
+
     const uploadedFiles = parseUploadFiles(body);
     const mediaMode = body?.mediaMode === "replace" ? "replace" : "append";
     const currentMedia = getEntryMedia(target);
@@ -1717,6 +1744,7 @@ async function handleApi(req, res, options = {}) {
 
     target.title = title;
     target.description = String(body.description || "").trim().slice(0, 3000);
+    target.memoryDate = memoryDate;
     target.featured = Boolean(body.featured);
     target.updatedAt = new Date().toISOString();
 
@@ -1821,6 +1849,7 @@ async function createRequestHandler(options = {}) {
 module.exports = {
   createRequestHandler,
   testUtils: {
-    mergeMemoryMedia
+    mergeMemoryMedia,
+    normalizeMemoryDate
   }
 };
