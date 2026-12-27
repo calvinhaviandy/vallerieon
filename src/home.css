@@ -61,58 +61,10 @@ svg {
   stroke-width: 1.8;
 }
 
-.brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-width: 0;
-}
-
-.brand-mark {
-  position: relative;
+.brand-logo {
   display: block;
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-}
-
-.brand-mark span {
-  position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid #31262a;
-  border-radius: 5px;
-  transform: rotate(45deg);
-}
-
-.brand-mark span:first-child {
-  top: 0;
-  left: 0;
-  background: #ff6f91;
-}
-
-.brand-mark span:last-child {
-  right: 0;
-  bottom: 0;
-  background: #b9f3d0;
-}
-
-.brand-copy {
-  display: grid;
-  min-width: 0;
-}
-
-.brand-copy strong {
-  color: #31262a;
-  font-size: 0.9rem;
-  line-height: 1.1;
-}
-
-.brand-copy small {
-  margin-top: 0.18rem;
-  color: #8f747d;
-  font-size: 0.58rem;
-  text-transform: uppercase;
+  width: auto;
+  height: 3.1rem;
 }
 
 .cute-home {
@@ -434,8 +386,8 @@ svg {
     padding: 0 0.9rem;
   }
 
-  .brand-copy small {
-    display: none;
+  .brand-logo {
+    height: 2.7rem;
   }
 
   .header-love-note {

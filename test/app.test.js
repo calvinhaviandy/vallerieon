@@ -202,6 +202,17 @@ test("serves the public app and JSON data", async () => {
   assert.equal(typeof (await config.json()).musicTitle, "string");
 });
 
+test("serves the logo and icons that the pages point to", async () => {
+  const html = await (await fetch(`${baseUrl}/`)).text();
+
+  for (const [file, type] of [["/logo.svg", "image/svg+xml"], ["/favicon.svg", "image/svg+xml"], ["/apple-touch-icon.png", "image/png"]]) {
+    assert.ok(html.includes(`href="${file}"`), file);
+    const response = await fetch(baseUrl + file);
+    assert.equal(response.status, 200, file);
+    assert.match(response.headers.get("content-type"), new RegExp(type.replace("+", "\\+")));
+  }
+});
+
 test("keeps admin files behind the shortcut cookie", async () => {
   const directAdmin = await fetch(`${baseUrl}/admin.html`);
   assert.equal(directAdmin.status, 404);
