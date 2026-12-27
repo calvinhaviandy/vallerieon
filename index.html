@@ -6,12 +6,13 @@
     <meta name="theme-color" content="#fff8fa" />
     <meta name="description" content="Tempat kecil untuk mengabadikan foto, cerita, dan lagu kenangan kita." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/logo.svg" />
     <title>Gallery of Us</title>
     <style>
       html, body { margin: 0; min-height: 100%; background: #fff8fa; }
       .app-boot { min-height: 100svh; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 0.55rem; color: #31262a; font-family: Arial, sans-serif; }
-      .app-boot img { width: 2.75rem; height: 2.75rem; }
-      .app-boot strong { font-family: Georgia, serif; font-size: 1.15rem; font-weight: 600; }
+      .app-boot img { width: 4.5rem; height: 4.5rem; }
       .app-boot small { color: #9c6c7b; font-size: 0.7rem; }
       .app-boot-progress { position: relative; width: 4.5rem; height: 0.22rem; overflow: hidden; border: 1px solid #31262a; background: #fff; }
       .app-boot-progress-bar { position: absolute; top: 0; bottom: 0; left: 29%; width: 42%; background: #ff7f9e; }
@@ -30,7 +31,6 @@
     <div id="root">
       <div class="app-boot" role="status" aria-live="polite">
         <img src="/favicon.svg" alt="" />
-        <strong>Gallery of Us</strong>
         <span class="app-boot-progress" aria-hidden="true"><span class="app-boot-progress-bar"></span></span>
         <small>menyusun kenangan kita...</small>
       </div>

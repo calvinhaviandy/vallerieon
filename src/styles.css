@@ -64,57 +64,10 @@ svg {
   stroke-width: 1.8;
 }
 
-.brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.brand-mark {
-  position: relative;
+.brand-logo {
   display: block;
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-}
-
-.brand-mark span {
-  position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid #31262a;
-  border-radius: 3px;
-  transform: rotate(45deg);
-}
-
-.brand-mark span:first-child {
-  top: 0;
-  left: 0;
-  background: #ff6f91;
-}
-
-.brand-mark span:last-child {
-  right: 0;
-  bottom: 0;
-  background: #b9f3d0;
-}
-
-.brand-copy {
-  display: grid;
-  min-width: 0;
-}
-
-.brand-copy strong {
-  font-size: 0.9rem;
-  line-height: 1.1;
-}
-
-.brand-copy small {
-  margin-top: 0.18rem;
-  color: #9a9b96;
-  font-size: 0.65rem;
-  text-transform: uppercase;
+  width: auto;
+  height: 3.1rem;
 }
 
 /* Public gallery */
@@ -833,10 +786,6 @@ svg {
   border-bottom: 1px solid #d1cfc7;
   background: rgba(242, 240, 234, 0.92);
   backdrop-filter: blur(14px);
-}
-
-.admin-header .brand-copy small {
-  color: #74756e;
 }
 
 .admin-header-actions {
@@ -2410,8 +2359,8 @@ svg {
     display: none;
   }
 
-  .brand-copy small {
-    display: none;
+  .brand-logo {
+    height: 2.7rem;
   }
 
   .gallery-player-section {

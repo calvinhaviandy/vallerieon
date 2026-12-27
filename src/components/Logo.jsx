@@ -1,16 +1,5 @@
-export function Logo({ compact = false }) {
-  return (
-    <div className="brand-lockup" aria-label="Gallery of Us">
-      <span className="brand-mark" aria-hidden="true">
-        <span />
-        <span />
-      </span>
-      {!compact && (
-        <span className="brand-copy">
-          <strong>Gallery of Us</strong>
-          <small>Private memory archive</small>
-        </span>
-      )}
-    </div>
-  );
+// The artwork lives in public/logo.svg: two photos stitched together by one
+// heart, with the thread running on under the name.
+export function Logo() {
+  return <img className="brand-logo" src="/logo.svg" width="694" height="172" alt="Gallery of Us" />;
 }
