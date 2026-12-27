@@ -218,6 +218,16 @@ test("serves the logo and icons that the pages point to", async () => {
   }
 });
 
+test("gives the dark admin panel its own logo and theme before the first paint", async () => {
+  const entry = cookieFrom(await fetch(`${baseUrl}/api/admin/shortcut`, { method: "POST" }));
+  const html = await (await fetch(`${baseUrl}/admin.html`, { headers: { Cookie: entry } })).text();
+  assert.ok(html.indexOf("applyAdminTheme(") > 0 && html.indexOf("applyAdminTheme(") < html.indexOf("<body"));
+
+  const logo = await fetch(`${baseUrl}/logo-dark.svg`);
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers.get("content-type"), /image\/svg\+xml/);
+});
+
 test("keeps admin files behind the shortcut cookie", async () => {
   const directAdmin = await fetch(`${baseUrl}/admin.html`);
   assert.equal(directAdmin.status, 404);

@@ -7,8 +7,18 @@
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" as="image" href="/logo.svg" />
     <title>Admin | Gallery of Us</title>
+    <script>
+      function applyAdminTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#1a1518" : "#fff8fa";
+      }
+      (function () {
+        let theme;
+        try { theme = localStorage.getItem("gallery-admin-theme"); } catch { /* follow the device */ }
+        applyAdminTheme(theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+      })();
+    </script>
     <style>
       html, body { margin: 0; min-height: 100%; background: #fff8fa; }
       .app-boot { min-height: 100svh; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 0.55rem; color: #31262a; font-family: Arial, sans-serif; }
@@ -16,6 +26,10 @@
       .app-boot small { color: #9c6c7b; font-size: 0.7rem; }
       .app-boot-progress { position: relative; width: 4.5rem; height: 0.22rem; overflow: hidden; border: 1px solid #31262a; background: #fff; }
       .app-boot-progress-bar { position: absolute; top: 0; bottom: 0; left: 29%; width: 42%; background: #ff7f9e; }
+      [data-theme="dark"], [data-theme="dark"] body { background: #1a1518; }
+      [data-theme="dark"] .app-boot { color: #f8eff2; }
+      [data-theme="dark"] .app-boot small { color: #b5a2aa; }
+      [data-theme="dark"] .app-boot-progress { border-color: #f8eff2; background: #1a1518; }
     </style>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
