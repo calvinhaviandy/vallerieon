@@ -1,15 +1,16 @@
 .memory-timeline {
-  --photo-width: 25rem;
-  --gap-base: 6.5rem;
+  --photo: min(28rem, 37vw);
   --gap-step: 0.62rem;
   position: relative;
-  width: min(66rem, 100%);
+  width: min(70rem, 100%);
   margin: 0 auto;
 }
 
+/* Back to front: fabric, thread, photos, clothespins, labels. */
+
 .thread-canvas {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   top: 0;
   left: 0;
   width: auto;
@@ -42,50 +43,49 @@
   stroke-width: 3;
 }
 
-/* Opening: words and soundtrack on the left, the spool above the first photo. */
+/* Opening: only as tall as the spool, so the first photo hangs next to the words. */
 
 .timeline-opening {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 5rem;
-  row-gap: 1.6rem;
-  padding-top: 1.6rem;
+  height: 10.5rem;
+  padding-top: 1rem;
 }
 
 .timeline-intro {
   grid-column: 1;
-  align-self: end;
 }
 
 .timeline-intro h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.4vw, 3.3rem);
-  font-weight: 600;
-  line-height: 1.05;
+  font-family: var(--font-hand);
+  font-size: clamp(3rem, 6.4vw, 5.4rem);
+  font-weight: 400;
+  line-height: 0.95;
   text-wrap: balance;
 }
 
 .timeline-intro p {
   max-width: 27rem;
-  margin: 0.9rem 0 0;
+  margin: 1.1rem 0 0;
   color: #6f535e;
-  font-size: 1rem;
+  font-size: 1.05rem;
   line-height: 1.6;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
-.timeline-jump,
-.memory-story-toggle {
+.timeline-jump {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   min-height: 2.75rem;
+  margin-top: 0.3rem;
   padding: 0;
   border: 0;
   background: transparent;
   color: #a72f50;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: #e3a3b4;
@@ -93,8 +93,7 @@
   cursor: pointer;
 }
 
-.timeline-jump:hover,
-.memory-story-toggle:hover {
+.timeline-jump:hover {
   text-decoration-color: currentColor;
 }
 
@@ -102,16 +101,17 @@
   position: relative;
   z-index: 2;
   grid-column: 1;
+  margin-top: 1.2rem;
 }
 
 .thread-spool {
   position: relative;
+  z-index: 2;
   grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: end;
+  grid-row: 1;
+  align-self: start;
   justify-self: center;
   width: 7.5rem;
-  margin-bottom: 1rem;
 }
 
 .thread-spool svg {
@@ -125,7 +125,7 @@
   fill: none;
 }
 
-.thread-spool [data-thread-out] {
+.thread-spool [data-thread-start] {
   position: absolute;
   bottom: 0;
   left: 95%;
@@ -173,20 +173,20 @@
 
 .spool-label {
   position: absolute;
-  top: 38%;
+  top: 36%;
   left: 50%;
-  padding: 0.1rem 0.5rem 0.18rem;
+  padding: 0.12rem 0.5rem;
   border: 1.5px solid #31262a;
   border-radius: 3px;
   background: #fff;
-  font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-style: italic;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.2;
   white-space: nowrap;
   transform: translateX(-50%) rotate(-5deg);
 }
 
-/* One memory: the photo hangs in one column, its story sits in the other. */
+/* Each photo hangs beside the lower half of the previous one. */
 
 .memory-rows {
   margin: 0;
@@ -195,53 +195,33 @@
 }
 
 .memory-row {
-  padding-top: calc(var(--gap-base) + var(--slack, 0) * var(--gap-step));
-  scroll-margin-top: calc(3.5rem - var(--gap-base) - var(--slack, 0) * var(--gap-step));
-}
-
-.memory-row > article,
-.memory-row.is-today {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
   column-gap: 5rem;
+  margin-top: calc(var(--photo) * -0.5 + var(--slack, 0) * var(--gap-step));
+  scroll-margin-top: 5rem;
+}
+
+.memory-row:first-child {
+  margin-top: 3.6rem;
 }
 
 .memory-hang {
   position: relative;
-  z-index: 1;
-  grid-row: 1;
-  /* Opening a long story must not move the photo next to it. */
-  align-self: start;
   justify-self: center;
-  width: min(var(--photo-width), 100%);
+  width: var(--photo);
 }
 
-.memory-row:has(.is-featured) {
-  --photo-width: 29rem;
-}
-
-.is-right .memory-hang {
+.memory-row.is-right .memory-hang {
   grid-column: 2;
 }
 
-.is-left .memory-hang {
+.memory-row.is-left .memory-hang {
   grid-column: 1;
 }
 
-.memory-note {
-  position: relative;
-  z-index: 1;
-  grid-row: 1;
-  max-width: 27rem;
-}
-
-.is-right .memory-note {
-  grid-column: 1;
-}
-
-.is-left .memory-note {
-  grid-column: 2;
+.memory-row.is-featured .memory-hang {
+  width: calc(var(--photo) * 1.1);
 }
 
 .clothespin {
@@ -257,34 +237,246 @@
   background: linear-gradient(#31262a, #31262a) 50% 58% / 100% 2px no-repeat, #ffe58f;
 }
 
+/* Fabric swatches, cut with pinking shears and tacked down with a stitch. */
+
+.swatch {
+  position: absolute;
+  z-index: 0;
+  inset: -2.4rem -2.3rem -2.2rem;
+}
+
+.is-right > .memory-hang > .swatch {
+  transform: rotate(-2.6deg);
+}
+
+.is-left > .memory-hang > .swatch {
+  transform: rotate(2.4deg);
+}
+
+.swatch-fabric {
+  position: absolute;
+  inset: 0;
+  background-color: var(--fabric);
+}
+
+.swatch-fabric::after {
+  position: absolute;
+  inset: 1.05rem;
+  border: 2px dashed #fff;
+  border-radius: 2px;
+  content: "";
+}
+
+.swatch-fabric.is-gingham {
+  background-color: #fff;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 145, 172, 0.5) 0 1.1rem, transparent 1.1rem 2.2rem),
+    repeating-linear-gradient(rgba(255, 145, 172, 0.5) 0 1.1rem, transparent 1.1rem 2.2rem);
+}
+
+.swatch-fabric.is-polka {
+  background-image: radial-gradient(circle, #fff 0.28rem, transparent 0.31rem), radial-gradient(circle, #fff 0.28rem, transparent 0.31rem);
+  background-position: 0 0, 0.95rem 0.95rem;
+  background-size: 1.9rem 1.9rem;
+}
+
+.swatch-fabric.is-stripe {
+  background-image: repeating-linear-gradient(90deg, transparent 0 0.8rem, rgba(255, 255, 255, 0.75) 0.8rem 1.6rem);
+}
+
+.swatch-fabric.is-plaid {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(216, 72, 109, 0.35) 0 2px, transparent 2px 1.8rem),
+    repeating-linear-gradient(rgba(216, 72, 109, 0.35) 0 2px, transparent 2px 1.8rem),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.6) 0 0.6rem, transparent 0.6rem 1.8rem),
+    repeating-linear-gradient(rgba(255, 255, 255, 0.6) 0 0.6rem, transparent 0.6rem 1.8rem);
+}
+
+.notion {
+  position: absolute;
+  z-index: 3;
+  top: -3.4rem;
+}
+
+.notion.is-button {
+  width: 3.6rem;
+}
+
+.notion.is-scissors {
+  width: 5.4rem;
+}
+
+.notion.is-pin {
+  width: 5.6rem;
+}
+
+.is-right > .memory-hang > .notion {
+  right: -2.6rem;
+  transform: rotate(14deg);
+}
+
+.is-left > .memory-hang > .notion {
+  left: -2.6rem;
+  transform: rotate(-24deg);
+}
+
+.notion svg,
+.needle,
+.heart-patch {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kit-line {
+  stroke: #31262a;
+  stroke-width: 2.6;
+}
+
+.kit-ink {
+  fill: #31262a;
+}
+
+.kit-butter {
+  fill: #ffe58f;
+}
+
+.kit-sky {
+  fill: #badbff;
+}
+
+.kit-steel {
+  fill: #fff;
+}
+
+.kit-red {
+  fill: #ff6f91;
+}
+
+.kit-hollow {
+  fill: none;
+}
+
+.kit-thread,
+.kit-thread-outline,
+.kit-handles,
+.kit-wire,
+.kit-stitch {
+  fill: none;
+}
+
+.kit-thread {
+  stroke: #d8486d;
+  stroke-width: 3.4;
+}
+
+.kit-thread-outline {
+  stroke: #31262a;
+  stroke-width: 6.4;
+}
+
+.kit-handles {
+  stroke: #31262a;
+  stroke-width: 12;
+}
+
+.kit-handles.is-inner {
+  stroke: #ff6f91;
+  stroke-width: 7;
+}
+
+.kit-wire {
+  stroke: #31262a;
+  stroke-width: 8;
+}
+
+.kit-wire.is-inner {
+  stroke: #fff;
+  stroke-width: 3.4;
+}
+
+.kit-stitch {
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-dasharray: 4.5 5;
+}
+
+.heart-patch {
+  position: absolute;
+  z-index: 4;
+  top: -1.5rem;
+  left: -1.7rem;
+  width: 4.6rem;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+.is-left .heart-patch {
+  right: -1.7rem;
+  left: auto;
+  transform: rotate(12deg);
+}
+
+/* The photo. Front and back share one card that turns around its own middle. */
+
 .memory-swing {
+  position: relative;
+  z-index: 2;
   transform: rotate(var(--tilt, 0deg));
   transform-origin: 50% 0;
 }
 
-.polaroid {
+.polaroid-stage {
   position: relative;
-  padding: 0.7rem 0.7rem 0;
-  border: 2px solid #31262a;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0.6rem 0.65rem 0 var(--paper);
+  perspective: 90rem;
 }
 
-.polaroid.is-featured {
-  box-shadow: 0.75rem 0.8rem 0 var(--paper), 0.95rem 1rem 0 #31262a;
-}
-
-/* A second sheet behind the photo says there is more than one inside. */
-.polaroid.is-stacked::before {
+.polaroid-sheet {
   position: absolute;
-  z-index: -1;
-  inset: -2px;
+  inset: 0;
   border: 2px solid #31262a;
   border-radius: 6px;
   background: #fff;
-  content: "";
-  transform: rotate(3deg);
+  transform: rotate(3.4deg);
+}
+
+.polaroid-card {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.polaroid {
+  border: 2px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  cursor: pointer;
+}
+
+.polaroid-front {
+  position: relative;
+  padding: 0.8rem 0.8rem 0;
+  box-shadow: 0.35rem 0.4rem 0 #31262a;
+}
+
+.polaroid-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  padding: 1.2rem 1.3rem 0.8rem;
+  background: color-mix(in srgb, var(--fabric) 16%, #fff);
+  box-shadow: 0.35rem 0.4rem 0 #31262a;
+  transform: rotateY(180deg);
+}
+
+.polaroid-picture {
+  position: relative;
 }
 
 .polaroid-strip {
@@ -301,22 +493,12 @@
 }
 
 .polaroid-slide {
-  position: relative;
-  display: block;
   flex: 0 0 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  padding: 0;
-  border: 0;
   background: #f4e9ed;
-  color: #31262a;
-  cursor: zoom-in;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-}
-
-.polaroid-slide:focus-visible {
-  outline-offset: -4px;
 }
 
 .polaroid-media {
@@ -329,15 +511,31 @@
 
 .polaroid-zoom {
   position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
+  right: 0.25rem;
+  bottom: 0.25rem;
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #31262a;
+  cursor: zoom-in;
+}
+
+.polaroid-zoom span {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
   place-items: center;
   border: 1.5px solid #31262a;
   border-radius: 50%;
   background: #fff;
+}
+
+.polaroid-zoom:hover span {
+  background: #ffe58f;
 }
 
 .polaroid-zoom svg {
@@ -345,143 +543,264 @@
   height: 0.9rem;
 }
 
-.polaroid-slide:hover .polaroid-zoom,
-.polaroid-slide:focus-visible .polaroid-zoom {
-  background: #ffe58f;
+.polaroid-pager {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+  color: #31262a;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.polaroid-pager button {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
 .polaroid-lip {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  min-height: 3rem;
-  color: #6f535e;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 5.6rem;
+  padding: 0.6rem 0.2rem 0.7rem 0.3rem;
 }
 
-.polaroid-lip button {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  color: #31262a;
-  cursor: pointer;
+.polaroid-caption {
+  min-width: 0;
 }
 
-.polaroid-heart {
-  position: absolute;
-  bottom: 0.85rem;
-  left: 0.95rem;
-  width: 1.3rem;
-  height: 1.3rem;
-  color: #d8486d;
+.polaroid-caption h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.85rem;
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-.memory-date {
+.polaroid-caption p {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.9rem;
-  margin: 0;
-  color: #89626f;
-  font-size: 0.95rem;
+  gap: 0 0.8rem;
+  margin: 0.25rem 0 0;
+  color: #7c5a66;
+  font-size: 0.9rem;
 }
 
-.memory-date span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+.polaroid-caption p span {
   color: #a72f50;
 }
 
-.memory-date svg {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-.memory-note h2 {
-  margin: 0.4rem 0 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 2.7vw, 2.2rem);
+.polaroid-turn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 1.5px solid #31262a;
+  border-radius: 6px;
+  background: #fff;
+  color: #31262a;
+  font-size: 0.88rem;
   font-weight: 600;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
+  cursor: pointer;
 }
 
-.memory-story {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0.8rem 0 0;
-  color: #6f535e;
-  font-size: 1rem;
-  line-height: 1.7;
+.polaroid-turn:hover {
+  background: #ffe58f;
+}
+
+.polaroid-turn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 2.2;
+}
+
+/* Back of the photo, written like a postcard. */
+
+.postcard-top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 5.8rem;
+}
+
+.postcard-top > p {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+}
+
+.postage {
+  --perforation: 0.62rem;
+  display: grid;
+  width: 4.8rem;
+  height: 5.8rem;
+  padding: 0.42rem;
+  place-items: center;
+  background: #ff9fb6;
+  color: #fff;
+  mask:
+    conic-gradient(#000 0 0) content-box,
+    radial-gradient(circle, transparent 0.17rem, #000 0.19rem) 0 0 / var(--perforation) var(--perforation) round;
+  mask-origin: content-box, border-box;
+  mask-position: 0 0, calc(var(--perforation) / -2) calc(var(--perforation) / -2);
+}
+
+.postage-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.postmark {
+  position: absolute;
+  top: 1.3rem;
+  right: 2.7rem;
+  width: 9.4rem;
+  height: auto;
+  transform: rotate(-9deg);
+  pointer-events: none;
+}
+
+.postmark circle,
+.postmark path {
+  fill: none;
+  stroke: #31262a;
+  stroke-width: 1.6;
+  opacity: 0.72;
+}
+
+.postmark text {
+  fill: #31262a;
+  stroke: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  opacity: 0.8;
+}
+
+.postcard-story {
+  --line: 2.1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #d8a4b6 transparent;
+  scrollbar-width: thin;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1.5px), color-mix(in srgb, var(--fabric) 70%, #a88) calc(var(--line) - 1.5px) var(--line)) local;
+}
+
+.postcard-story p {
+  margin: 0;
+  /* Drops the words onto the ruled lines, which stay put behind them. */
+  padding: 0.38rem 0.3rem 0 0;
+  font-family: var(--font-hand);
+  font-size: 1.42rem;
+  line-height: var(--line);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 9;
 }
 
-.memory-story.is-expanded {
-  display: block;
-  overflow: visible;
-  -webkit-line-clamp: unset;
+.postcard-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.postcard-end > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #a72f50;
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  white-space: nowrap;
+}
+
+.postcard-end > span svg {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 .elapsed-tag {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   margin: 0;
-  padding: 0.35rem 0.8rem 0.42rem;
+  padding: 0.35rem 0.85rem 0.4rem;
   border: 1.5px solid #31262a;
   border-radius: 4px;
   background: #fff;
-  box-shadow: 3px 3px 0 #ffc8d6;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-style: italic;
+  box-shadow: 3px 3px 0 #31262a;
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
   line-height: 1.2;
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(-2deg);
 }
 
-/* The next frame is still empty. */
+/* The next frame is only tacked on; the needle is still in it. */
+
+.memory-row.is-today .memory-hang {
+  width: calc(var(--photo) * 0.86);
+}
 
 .next-memory {
+  position: relative;
+  z-index: 2;
   display: grid;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 6 / 5;
   place-content: center;
   padding: 1.5rem;
-  border: 2px dashed #b98594;
+  border: 3px dashed #d8486d;
   border-radius: 6px;
   background: #fff8fa;
   text-align: center;
 }
 
 .next-memory strong {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .next-memory p {
-  margin: 0.35rem 0 0;
-  text-wrap: balance;
+  margin: 0.6rem 0 0;
   color: #6f535e;
+  text-wrap: balance;
 }
 
-.is-today {
-  --photo-width: 20rem;
+.needle {
+  position: absolute;
+  right: -4.6rem;
+  bottom: -1.7rem;
+  width: 9rem;
 }
 
 @media (max-width: 860px) {
   .memory-timeline {
-    --photo-width: 100%;
-    --gap-base: 5rem;
+    --photo: 100%;
     --gap-step: 0.5rem;
     width: min(27rem, 100%);
   }
@@ -489,24 +808,21 @@
   .timeline-opening {
     grid-template-columns: minmax(0, 1fr) 5rem;
     column-gap: 0.9rem;
-    row-gap: 1.1rem;
+    height: auto;
     padding-top: 0.6rem;
   }
 
+  .timeline-intro h1 {
+    font-size: 3.2rem;
+  }
+
   .thread-spool {
-    grid-row: 1;
-    align-self: start;
     width: 5rem;
-    margin-bottom: 0;
   }
 
   .spool-label {
-    padding: 0 0.3rem 0.1rem;
-    font-size: 0.66rem;
-  }
-
-  .timeline-intro {
-    align-self: start;
+    padding: 0 0.3rem;
+    font-size: 0.8rem;
   }
 
   .timeline-player {
@@ -514,35 +830,92 @@
   }
 
   /* Alternate the photos left and right so the thread still has to swing. */
-  .memory-row > article,
-  .memory-row.is-today {
+  .memory-row {
     display: block;
     width: calc(100% - 2.2rem);
+    margin-top: calc(6rem + var(--slack, 0) * var(--gap-step));
   }
 
-  .memory-row.is-right > article,
-  .memory-row.is-today.is-right {
-    margin-left: auto;
+  .memory-row:first-child {
+    margin-top: 5rem;
+  }
+
+  .memory-row.is-right {
     margin-right: 0.7rem;
+    margin-left: auto;
   }
 
-  .memory-row:has(.is-featured) {
-    --photo-width: 100%;
+  .memory-row.is-left {
+    margin-left: 0.5rem;
   }
 
-  .memory-note {
-    z-index: 0;
-    width: calc(100% - 1rem);
-    max-width: none;
-    margin: -0.9rem auto 0;
-    padding: 2.1rem 1rem 1.2rem;
-    border: 2px solid #31262a;
-    border-radius: 6px;
-    background: #fff;
+  .memory-row .memory-hang,
+  .memory-row.is-featured .memory-hang {
+    width: 100%;
   }
 
-  .next-memory {
+  .memory-row.is-today .memory-hang {
     width: 80%;
     margin: 0 auto;
+  }
+
+  .swatch {
+    inset: -1.6rem -1rem -1.5rem;
+  }
+
+  .notion {
+    top: -2.7rem;
+  }
+
+  .notion.is-button {
+    width: 2.8rem;
+  }
+
+  .notion.is-scissors,
+  .notion.is-pin {
+    width: 4.2rem;
+  }
+
+  .is-right > .memory-hang > .notion {
+    right: -1rem;
+  }
+
+  .is-left > .memory-hang > .notion {
+    left: -1rem;
+  }
+
+  .heart-patch {
+    top: -1.2rem;
+    left: -0.9rem;
+    width: 3.8rem;
+  }
+
+  .is-left .heart-patch {
+    right: -0.9rem;
+  }
+
+  .polaroid-caption h2 {
+    font-size: 1.6rem;
+  }
+
+  .polaroid-back {
+    padding: 1rem 1rem 0.7rem;
+  }
+
+  .postcard-end > span {
+    font-size: 1.15rem;
+  }
+
+  .postcard-story {
+    --line: 1.9rem;
+  }
+
+  .postcard-story p {
+    font-size: 1.28rem;
+  }
+
+  .needle {
+    right: -2.6rem;
+    width: 7.5rem;
   }
 }

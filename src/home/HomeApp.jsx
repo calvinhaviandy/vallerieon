@@ -21,8 +21,8 @@ function scrollToMemory(id) {
 // Moves between memories relative to the one currently at the top of the screen.
 function stepMemory(memories, step) {
   const tops = memories.map((entry) => getMemoryRow(entry.id)?.getBoundingClientRect().top ?? Infinity);
-  const line = window.innerHeight * 0.35;
-  const current = tops.filter((top) => top <= line).length - 1;
+  // Just past the scroll margin that scrollToMemory leaves above a photo.
+  const current = tops.filter((top) => top <= 130).length - 1;
   const target = memories[current + step];
   if (target) scrollToMemory(target.id);
   else if (step < 0) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -50,12 +50,11 @@ export function HomeApp() {
     // Leave the page at the photo that was just on screen, not where it started.
     window.requestAnimationFrame(() => {
       const row = getMemoryRow(entry.id);
-      const slide = row?.querySelector(`[data-moment="${mediaIndex}"]`);
-      if (!slide) return;
-      const strip = slide.parentElement;
+      const strip = row?.querySelector(".polaroid-strip");
+      if (!strip) return;
       strip.scrollTo({ left: mediaIndex * strip.clientWidth, behavior: "instant" });
       if (openedFrom.current !== entry.id) row.scrollIntoView({ behavior: "instant", block: "start" });
-      slide.focus({ preventScroll: true });
+      row.querySelector(".polaroid-zoom").focus({ preventScroll: true });
     });
   }
 
@@ -104,7 +103,7 @@ export function HomeApp() {
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.target.closest?.("input, textarea, select, .polaroid.is-stacked")) return;
+      if (event.target.closest?.("input, textarea, select, .polaroid-strip, .postcard-story")) return;
       if (event.key === "ArrowLeft") stepMemory(memories, -1);
       if (event.key === "ArrowRight") stepMemory(memories, 1);
     }

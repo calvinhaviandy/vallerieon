@@ -157,18 +157,33 @@ test("describes the time between two memories", async () => {
 
 test("hangs the thread through every stop without doubling back", async () => {
   const { buildThread } = await import("../src/lib/thread-path.js");
-  const { path, knots } = buildThread([
-    { x: 300, inY: 80, outY: 80, top: 0, bottom: 200 },
-    { x: 700, inY: 300, outY: 700, top: 310, bottom: 720 },
-    { x: 300, inY: 900, outY: 900, top: 910, bottom: 1200 }
-  ]);
-  const points = [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
+  const readPoints = (path) => [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
+  const spool = { x: 700, y: 80, bottom: 200, reach: 900 };
+  const layouts = {
+    // The second photo hangs beside the first one.
+    beside: [spool, { x: 700, y: 300, bottom: 900, reach: 200 }, { x: 300, y: 650, bottom: 1250, reach: 200 }],
+    // A long time apart: other column, but already just below the first photo.
+    besideLate: [spool, { x: 700, y: 300, bottom: 900, reach: 200 }, { x: 300, y: 910, bottom: 1510, reach: 200 }],
+    // Phones: every photo hangs below the previous one.
+    stacked: [spool, { x: 210, y: 300, bottom: 800, reach: 160 }, { x: 180, y: 950, bottom: 1450, reach: 160 }]
+  };
 
-  assert.deepEqual(points[0], [300, 80]);
-  assert.deepEqual(points.at(-1), [300, 900]);
-  assert.ok(points.some(([x, y]) => x === 700 && y === 300));
-  points.slice(1).forEach(([, y], index) => assert.ok(y >= points[index][1], `${y} after ${points[index][1]}`));
-  assert.deepEqual(knots.map((knot) => knot.x), [500, 500]);
+  for (const [name, stops] of Object.entries(layouts)) {
+    const { path, knots } = buildThread(stops);
+    const points = readPoints(path);
+    stops.forEach((stop) => assert.ok(points.some(([x, y]) => x === stop.x && y === stop.y), `${name}: ${stop.x},${stop.y}`));
+    points.slice(1).forEach(([, y], index) => assert.ok(y >= points[index][1], `${name}: ${y} after ${points[index][1]}`));
+    knots.forEach((knot, index) => assert.ok(knot.y > stops[index].y && knot.y < stops[index + 1].y, name));
+  }
+
+  // In another column the label clears the first photo and stays well above the second.
+  for (const name of ["beside", "besideLate"]) {
+    const knot = buildThread(layouts[name]).knots[1];
+    assert.ok(knot.x < 500 && layouts[name][2].y - knot.y > 60, `${name}: ${knot.x},${knot.y}`);
+  }
+  // Stacked, the thread leaves from under the photo and the label sits mid-gap.
+  assert.ok(readPoints(buildThread(layouts.stacked).path).some(([x, y]) => x === 210 && y === 800));
+  assert.equal(buildThread(layouts.stacked).knots[1].x, 195);
   assert.deepEqual(buildThread([]), { path: "", knots: [] });
 });
 
