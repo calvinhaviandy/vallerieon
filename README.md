@@ -1,20 +1,22 @@
 # Gallery of Us
 
-Arsip kenangan pribadi berbasis React dengan carousel foto/video, soundtrack Spotify atau audio sendiri, dan panel admin terlindungi.
+Arsip kenangan pribadi berbasis React dengan garis waktu foto/video, soundtrack Spotify atau audio sendiri, dan panel admin terlindungi.
 
 ## Stack
 
 - React 19 untuk halaman publik dan panel admin
 - Vite untuk build production
 - Tailwind CSS 4 sebagai fondasi visual system
-- GSAP dan `@gsap/react` untuk transisi carousel, jalur kenangan, interaksi, loading, dan animasi admin
+- GSAP dan `@gsap/react` untuk benang garis waktu, interaksi, loading, dan animasi admin
 - Lucide React untuk ikon
 - Node.js API tanpa framework di `app-handler.js`
 - Vercel Blob atau Google Cloud untuk media dan metadata
 
 ## Fitur
 
-- Carousel memori responsif dengan tap foto, swipe, keyboard, dan animasi polaroid
+- Garis waktu dari kenangan pertama sampai hari ini: foto digantung di satu benang, dan jarak antar foto mengikuti jarak waktunya
+- Tanggal momen per chapter di admin; kalau kosong, dipakai tanggal upload
+- Tampilan foto penuh yang bisa di-swipe atau digeser dengan keyboard ke seluruh kenangan
 - Beberapa foto/video dalam satu chapter, termasuk menambah momen baru ke chapter lama
 - Spotify search di admin dan Spotify Embed di halaman utama
 - Player audio untuk file upload atau direct audio URL
@@ -87,10 +89,12 @@ DISABLE_LOCAL_SEED=true
 
 - `index.html` entry Vite halaman publik
 - `admin.html` entry Vite panel admin
-- `src/home/` komponen carousel dan music player
+- `src/home/` komponen garis waktu, tampilan foto penuh, dan music player
 - `src/admin/` komponen dashboard admin
 - `src/components/` komponen bersama
 - `src/lib/` client API dan utilitas media
+- `src/lib/timeline.js` urutan, tanggal, dan jarak waktu antar kenangan
+- `src/lib/thread-path.js` bentuk benang yang melewati setiap foto
 - `src/lib/motion.js` integrasi GSAP dengan cleanup React dan dukungan `prefers-reduced-motion`
 - `src/styles.css` Tailwind dan visual system
 - `vite.config.mjs` build multi-page dan pemindahan admin ke area terlindungi

@@ -111,6 +111,67 @@ test("keeps multiple moments inside one chapter when media is appended", () => {
   );
 });
 
+test("accepts only real calendar days as a memory date", () => {
+  assert.equal(testUtils.normalizeMemoryDate(" 2024-02-29 "), "2024-02-29");
+  assert.equal(testUtils.normalizeMemoryDate(""), "");
+  assert.equal(testUtils.normalizeMemoryDate(undefined), "");
+  for (const invalid of ["2025-02-29", "2026-13-01", "19/06/2026", "0002-01-01", "2026-06-19T00:00:00Z"]) {
+    assert.throws(() => testUtils.normalizeMemoryDate(invalid), /Tanggal momen tidak valid/, invalid);
+  }
+});
+
+test("orders the timeline by memory date and falls back to the upload day", async () => {
+  const { sortByMemoryDay, getMemoryDay } = await import("../src/lib/timeline.js");
+  const entries = [
+    { id: "uploaded-only", createdAt: "2026-03-10T08:00:00.000Z" },
+    { id: "same-day-later-upload", memoryDate: "2025-01-05", createdAt: "2026-09-22T13:00:00.000Z" },
+    { id: "same-day-earlier-upload", memoryDate: "2025-01-05", createdAt: "2026-09-22T12:00:00.000Z" },
+    { id: "oldest-memory-newest-upload", memoryDate: "2024-12-31", createdAt: "2026-09-23T12:00:00.000Z" }
+  ];
+
+  assert.deepEqual(sortByMemoryDay(entries).map((entry) => entry.id), [
+    "oldest-memory-newest-upload",
+    "same-day-earlier-upload",
+    "same-day-later-upload",
+    "uploaded-only"
+  ]);
+  assert.equal(getMemoryDay(entries[1]).getDate(), 5);
+});
+
+test("describes the time between two memories", async () => {
+  const { describeElapsed, threadSlack } = await import("../src/lib/timeline.js");
+  const from = new Date(2025, 0, 31);
+  const elapsed = (year, month, day) => describeElapsed(from, new Date(year, month - 1, day));
+
+  assert.equal(elapsed(2025, 1, 31), "");
+  assert.equal(elapsed(2025, 2, 1), "besoknya");
+  assert.equal(elapsed(2025, 2, 6), "6 hari kemudian");
+  assert.equal(elapsed(2025, 2, 7), "seminggu kemudian");
+  assert.equal(elapsed(2025, 2, 28), "4 minggu kemudian");
+  assert.equal(elapsed(2025, 3, 31), "2 bulan kemudian");
+  assert.equal(elapsed(2026, 1, 31), "setahun kemudian");
+  assert.equal(elapsed(2026, 3, 31), "1 tahun 2 bulan kemudian");
+  assert.equal(elapsed(2027, 2, 1), "2 tahun kemudian");
+  assert.ok(threadSlack(7) < threadSlack(30) && threadSlack(30) < threadSlack(365));
+});
+
+test("hangs the thread through every stop without doubling back", async () => {
+  const { buildThread } = await import("../src/lib/thread-path.js");
+  const { path, knots } = buildThread([
+    { x: 300, inY: 80, outY: 80, top: 0, bottom: 200 },
+    { x: 700, inY: 300, outY: 700, top: 310, bottom: 720 },
+    { x: 300, inY: 900, outY: 900, top: 910, bottom: 1200 }
+  ]);
+  const points = [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
+
+  assert.deepEqual(points[0], [300, 80]);
+  assert.deepEqual(points.at(-1), [300, 900]);
+  assert.ok(points.some(([x, y]) => x === 700 && y === 300));
+  points.slice(1).forEach(([, y], index) => assert.ok(y >= points[index][1], `${y} after ${points[index][1]}`));
+  assert.deepEqual(knots.map((knot) => knot.x), [500, 500]);
+  assert.deepEqual(buildThread([]), { path: "", knots: [] });
+});
+
 test("serves the public app and JSON data", async () => {
   const [home, gallery, config] = await Promise.all([
     fetch(`${baseUrl}/`),
@@ -232,6 +293,21 @@ test("creates an admin session and rejects unsupported music links", async () =>
   });
   assert.equal(invalidMedia.status, 400);
   assert.match((await invalidMedia.json()).error, /belum didukung/);
+
+  const invalidDate = await fetch(`${baseUrl}/api/admin/upload`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: sessionCookie
+    },
+    body: JSON.stringify({
+      title: "Invalid date",
+      memoryDate: "2026-02-30",
+      files: [{ originalName: "a.png", mimeType: "image/png", fileData: "data:image/png;base64,dGVzdA==" }]
+    })
+  });
+  assert.equal(invalidDate.status, 400);
+  assert.match((await invalidDate.json()).error, /Tanggal momen tidak valid/);
 
   const aiDescription = await fetch(`${baseUrl}/api/admin/ai/description`, {
     method: "POST",

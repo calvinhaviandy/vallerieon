@@ -77,6 +77,11 @@
   font-size: 0.8rem;
 }
 
+.memory-viewer-navigation[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.35;
+}
+
 .memory-viewer-close {
   width: 44px;
   padding: 10px;
@@ -142,13 +147,6 @@
   color: #edc2d0;
   font-size: 0.78rem;
   text-align: center;
-}
-
-.memory-viewer-counter svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: #f4a3bf;
 }
 
 .memory-viewer-footer.is-single {

@@ -28,6 +28,7 @@ import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { createSyncChannel, request } from "../lib/api";
 import { gsap, useMotion } from "../lib/motion";
+import { getMemoryDay, toDateInputValue } from "../lib/timeline";
 import {
   formatDate,
   formatDuration,
@@ -517,6 +518,7 @@ function MusicPanel({ settings, onSaved, onUnauthorized, notify }) {
 function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnauthorized, notify, announce, panelRef }) {
   const scrollPosition = useRef(ADMIN_SCROLL_POSITION);
   const [title, setTitle] = useState("");
+  const [memoryDate, setMemoryDate] = useState("");
   const [description, setDescription] = useState("");
   const [featured, setFeatured] = useState(false);
   const [files, setFiles] = useState([]);
@@ -552,6 +554,7 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
   useEffect(() => {
     if (editingItem) {
       setTitle(editingItem.title || "");
+      setMemoryDate(editingItem.memoryDate || "");
       setDescription(editingItem.description || "");
       setFeatured(Boolean(editingItem.featured));
       setFiles([]);
@@ -575,6 +578,7 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
 
   function reset() {
     setTitle("");
+    setMemoryDate("");
     setDescription("");
     setFeatured(false);
     setFiles([]);
@@ -654,6 +658,7 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
 
       const payload = JSON.stringify({
         title: title.trim(),
+        memoryDate,
         description: description.trim(),
         featured,
         mediaMode,
@@ -709,6 +714,12 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
           <span className="field-label">Judul chapter</span>
           <input type="text" value={title} maxLength="120" onChange={(event) => setTitle(event.target.value)} placeholder="Nama momen ini" required />
         </label>
+
+        <div>
+          <label className="field-label" htmlFor="memory-date">Tanggal momen</label>
+          <input id="memory-date" type="date" value={memoryDate} min="1900-01-01" max={toDateInputValue(new Date())} onChange={(event) => setMemoryDate(event.target.value)} aria-describedby="memory-date-hint" />
+          <small className="field-hint" id="memory-date-hint">Kapan momen ini terjadi. Menentukan urutannya di garis waktu. Kalau kosong, dipakai tanggal upload.</small>
+        </div>
 
         {editingItem && existingMedia.length > 0 && (
           <div className="chapter-media-summary">
@@ -784,7 +795,7 @@ function MemoryEditor({ editingItem, editorIntent, onCancelEdit, onSaved, onUnau
 
         <label className="admin-check-row featured-check">
           <input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} />
-          <span><strong>Featured memory</strong><small>Tampil pertama saat galeri dibuka</small></span>
+          <span><strong>Featured memory</strong><small>Fotonya digantung lebih besar di garis waktu</small></span>
           <Sparkles />
         </label>
 
@@ -860,7 +871,9 @@ function MemoryLibrary({ items, onEdit, onAddMoments, onDeleteStarted, onDeleteF
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.description?.trim() || "Tanpa deskripsi"}</p>
-                  <small>{formatDate(item.createdAt, true)}</small>
+                  {item.memoryDate
+                    ? <small>{formatDate(getMemoryDay(item))}</small>
+                    : <small className="is-missing-date">Tanggal momen belum diisi, memakai tanggal upload {formatDate(item.createdAt)}</small>}
                 </div>
                 <div className="library-actions">
                   <button className="add-moment-action" type="button" onClick={() => onAddMoments(item)} aria-label={`Tambah momen ke ${item.title}`} title="Tambah momen"><ImagePlus /><span>Tambah momen</span></button>
