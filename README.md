@@ -15,6 +15,7 @@ Arsip kenangan pribadi berbasis React dengan garis waktu foto/video, soundtrack 
 ## Fitur
 
 - Garis waktu dari kenangan pertama sampai hari ini: foto digantung di satu benang, dan jarak antar foto mengikuti jarak waktunya
+- Foto bisa dibalik: ceritanya tertulis di belakang seperti kartu pos, dengan prangko dari fotonya
 - Tanggal momen per chapter di admin; kalau kosong, dipakai tanggal upload
 - Tampilan foto penuh yang bisa di-swipe atau digeser dengan keyboard ke seluruh kenangan
 - Beberapa foto/video dalam satu chapter, termasuk menambah momen baru ke chapter lama
@@ -94,6 +95,7 @@ DISABLE_LOCAL_SEED=true
 - `src/components/` komponen bersama
 - `src/lib/` client API dan utilitas media
 - `src/lib/timeline.js` urutan, tanggal, dan jarak waktu antar kenangan
+- `src/home/MemoryPolaroid.jsx` foto yang bisa dibalik, `src/home/SewingKit.jsx` kain perca dan alat jahitnya
 - `src/lib/thread-path.js` bentuk benang yang melewati setiap foto
 - `src/lib/motion.js` integrasi GSAP dengan cleanup React dan dukungan `prefers-reduced-motion`
 - `src/styles.css` Tailwind dan visual system

@@ -1,5 +1,5 @@
 // The spool every memory unwinds from. The thread canvas picks the line up at
-// [data-thread-out], where the loose end leaves the drawing.
+// [data-thread-start], where the loose end leaves the drawing.
 export function ThreadSpool() {
   return (
     <div className="thread-spool" aria-hidden="true">
@@ -16,7 +16,7 @@ export function ThreadSpool() {
         <path className="spool-tail" d="M94 50C110 50 114 60 114 78V132" />
       </svg>
       <span className="spool-label">you + me</span>
-      <i data-thread-out />
+      <i data-thread-start />
     </div>
   );
 }

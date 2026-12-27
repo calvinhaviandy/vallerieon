@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Heart } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { formatDate, getMemoryMedia } from "../lib/media";
 import { gsap, useMotion } from "../lib/motion";
 import { buildThread } from "../lib/thread-path";
 import { daysBetween, describeElapsed, getMemoryDay, threadSlack } from "../lib/timeline";
 import { MemoryPolaroid } from "./MemoryPolaroid";
-import { MemoryStory } from "./MemoryStory";
+import { FabricSwatch, HeartPatch, Needle, Notion } from "./SewingKit";
 import { ThreadSpool } from "./ThreadSpool";
 import "./memory-timeline.css";
 
-const PAPER_COLORS = ["#ffc8d6", "#b9f3d0", "#badbff", "#ffe58f"];
+const FABRIC_COLORS = ["#ffc8d6", "#b9f3d0", "#badbff", "#ffe58f"];
 
 // Layout position inside the timeline. Offsets ignore transforms, so tilted or
 // swinging photos never move the thread.
@@ -26,50 +26,39 @@ function positionWithin(element, container) {
 }
 
 function readStops(container) {
-  return [...container.querySelectorAll("[data-thread-row]")].map((row) => {
-    const bounds = positionWithin(row, container);
-    const pin = row.querySelector("[data-thread-in]");
-    const exit = row.querySelector("[data-thread-out]") || pin;
-    const exitPosition = positionWithin(exit, container);
-    const inY = pin ? positionWithin(pin, container).top + 4 : exitPosition.top;
+  const spool = positionWithin(container.querySelector("[data-thread-start]"), container);
+  const opening = positionWithin(container.querySelector(".timeline-opening"), container);
+  const hangers = [...container.querySelectorAll(".memory-hang")].map((hanger) => {
+    const pin = positionWithin(hanger.querySelector(".clothespin"), container);
     return {
-      x: exitPosition.x,
-      inY,
+      x: pin.x,
+      y: pin.top + 4,
       // Tuck the end behind the photo so its tilt never exposes a gap.
-      outY: pin && exit !== pin ? exitPosition.bottom - 16 : exitPosition.top,
-      // The row's own padding is the gap the thread swings through.
-      top: bounds.top + Number.parseFloat(getComputedStyle(row).paddingTop),
-      bottom: bounds.bottom
+      bottom: positionWithin(hanger, container).bottom - 16,
+      reach: hanger.offsetWidth / 2
     };
   });
+  // The opening spans the timeline, so the thread always drops past it first.
+  return [{ x: spool.x, y: spool.top, bottom: opening.bottom, reach: container.offsetWidth }, ...hangers];
 }
 
 function MemoryRow({ entry, index, day, slack, elapsed, knot, onOpen }) {
-  const description = entry.description?.trim();
+  const titleId = `judul-${entry.id}`;
 
   return (
     <li
-      className={`memory-row ${index % 2 ? "is-left" : "is-right"}`}
-      id={`kenangan-${entry.id}`}
-      data-thread-row
+      className={`memory-row ${index % 2 ? "is-left" : "is-right"} ${entry.featured ? "is-featured" : ""}`}
       data-memory={entry.id}
-      style={{ "--slack": slack, "--paper": PAPER_COLORS[index % PAPER_COLORS.length], "--tilt": `${index % 2 ? -1.6 : 1.4}deg` }}
+      style={{ "--slack": slack, "--fabric": FABRIC_COLORS[index % FABRIC_COLORS.length], "--tilt": `${index % 2 ? -1.6 : 1.4}deg` }}
     >
       {elapsed && <ElapsedTag knot={knot}>{elapsed}</ElapsedTag>}
-      <article aria-labelledby={`judul-${entry.id}`}>
-        <div className="memory-hang">
-          <span className="clothespin" data-thread-in aria-hidden="true" />
-          <div className="memory-swing" data-thread-out>
-            <MemoryPolaroid entry={entry} media={getMemoryMedia(entry)} eager={index === 0} onOpen={(moment) => onOpen(entry.id, moment)} />
-          </div>
-        </div>
-        <div className="memory-note">
-          <p className="memory-date">
-            <time>{formatDate(day)}</time>
-            {entry.featured && <span><Heart fill="currentColor" aria-hidden="true" /> Favorit kita</span>}
-          </p>
-          <h2 id={`judul-${entry.id}`}>{entry.title}</h2>
-          {description && <MemoryStory description={description} />}
+      <article className="memory-hang" aria-labelledby={titleId}>
+        <FabricSwatch index={index} />
+        <Notion index={index} />
+        <span className="clothespin" aria-hidden="true" />
+        <div className="memory-swing">
+          <MemoryPolaroid entry={entry} day={day} media={getMemoryMedia(entry)} titleId={titleId} eager={index === 0} onOpen={(moment) => onOpen(entry.id, moment)} />
+          {entry.featured && <HeartPatch />}
         </div>
       </article>
     </li>
@@ -113,7 +102,7 @@ export function MemoryTimeline({ memories, onOpen, scrollToMemory, player }) {
       ...buildThread(stops),
       width: container.clientWidth,
       height: container.clientHeight,
-      pins: stops.slice(1).map((stop) => stop.inY)
+      pins: stops.slice(1).map((stop) => stop.y)
     };
     // The observer always reports once on mount; an unchanged thread must keep
     // its identity or the opening draw would restart halfway.
@@ -123,7 +112,7 @@ export function MemoryTimeline({ memories, onOpen, scrollToMemory, player }) {
   useLayoutEffect(measure, [measure, rows]);
 
   useEffect(() => {
-    // Expanding a story or opening the Spotify player moves every photo below it.
+    // A late font or opening the Spotify player can move the photos.
     const observer = new ResizeObserver(measure);
     observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -197,10 +186,10 @@ export function MemoryTimeline({ memories, onOpen, scrollToMemory, player }) {
         <path className="thread-yarn" d={thread.path} />
       </svg>
 
-      <header className="timeline-opening" data-thread-row>
+      <header className="timeline-opening">
         <div className="timeline-intro">
           <h1>Cerita kita, dari awal</h1>
-          <p>{memories.length} kenangan di satu benang{firstDay ? `, dari ${formatDate(firstDay)} sampai hari ini` : ""}.</p>
+          <p>{memories.length} kenangan di satu benang{firstDay ? `, dari ${formatDate(firstDay)} sampai hari ini` : ""}. Ketuk fotonya, ada cerita di baliknya.</p>
           {memories.length > 2 && (
             <button className="timeline-jump" type="button" onClick={() => scrollToMemory(memories[memories.length - 1].id)}>
               Langsung ke yang terbaru <ArrowDown aria-hidden="true" />
@@ -217,15 +206,15 @@ export function MemoryTimeline({ memories, onOpen, scrollToMemory, player }) {
         ))}
         <li
           className={`memory-row is-today ${rows.length % 2 ? "is-left" : "is-right"}`}
-          data-thread-row
           style={{ "--slack": threadSlack(daysBetween(lastDay, today)) }}
         >
           {untilToday && <ElapsedTag knot={thread.knots[rows.length]}>{untilToday}</ElapsedTag>}
           <div className="memory-hang">
-            <span className="clothespin" data-thread-in aria-hidden="true" />
+            <span className="clothespin" aria-hidden="true" />
             <div className="next-memory">
               <strong>Hari ini</strong>
               <p>Kenangan berikutnya digantung di sini.</p>
+              <Needle />
             </div>
           </div>
         </li>
