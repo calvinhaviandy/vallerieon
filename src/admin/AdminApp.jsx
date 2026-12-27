@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   LogOut,
+  Moon,
   Music2,
   Pencil,
   Plus,
@@ -21,6 +22,7 @@ import {
   Save,
   Search,
   Sparkles,
+  Sun,
   Trash2,
   X
 } from "lucide-react";
@@ -28,6 +30,7 @@ import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { createSyncChannel, request } from "../lib/api";
 import { gsap, useMotion } from "../lib/motion";
+import { useTheme } from "./theme";
 import { getMemoryDay, toDateInputValue } from "../lib/timeline";
 import {
   formatDate,
@@ -162,8 +165,8 @@ function AdminToast({ toast, onDismiss }) {
       });
     }
     return bindHoverMotion(toastRef.current.querySelector("button"), {
-      backgroundColor: "#f7edf0",
-      color: "#31262a"
+      backgroundColor: "var(--tint)",
+      color: "var(--text)"
     }, reducedMotion);
   }, { scope: toastRef, dependencies: [toast?.id] });
 
@@ -204,7 +207,16 @@ function SpotifyArtwork({ track, className = "spotify-art" }) {
   return <img className={className} src={track.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />;
 }
 
-function LoginView({ onLogin }) {
+function ThemeButton({ theme, onToggle }) {
+  const action = theme === "dark" ? "Pakai mode terang" : "Pakai mode gelap";
+  return (
+    <button className="theme-button" type="button" onClick={onToggle} aria-label={action} title={action}>
+      {theme === "dark" ? <Sun /> : <Moon />}<span>{theme === "dark" ? "Mode terang" : "Mode gelap"}</span>
+    </button>
+  );
+}
+
+function LoginView({ onLogin, theme, onToggleTheme }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -234,9 +246,10 @@ function LoginView({ onLogin }) {
       <a className="admin-back-link" href="/" aria-label="Kembali ke galeri">
         <ArrowLeft /> <span>Kembali</span>
       </a>
+      <ThemeButton theme={theme} onToggle={onToggleTheme} />
       <section className="login-panel">
         <div className="login-panel-top">
-          <Logo />
+          <Logo onDark={theme === "dark"} />
           <span className="login-private-label"><Sparkles /> Private access</span>
         </div>
         <div className="login-hero">
@@ -986,11 +999,12 @@ function MemoryLibrary({ items, onEdit, onAddMoments, onDeleteStarted, onDeleteF
   );
 }
 
-function AdminHeader({ onLogout, loggingOut }) {
+function AdminHeader({ onLogout, loggingOut, theme, onToggleTheme }) {
   return (
     <header className="admin-header">
-      <Logo />
+      <Logo onDark={theme === "dark"} />
       <div className="admin-header-actions">
+        <ThemeButton theme={theme} onToggle={onToggleTheme} />
         <a href="/" aria-label="Buka galeri" title="Buka galeri"><ArrowUpRight /><span>Lihat galeri</span></a>
         <button type="button" onClick={onLogout} disabled={loggingOut} aria-label="Logout" title="Logout">
           {loggingOut ? <LoadingSpinner /> : <LogOut />}<span>Logout</span>
@@ -1045,6 +1059,7 @@ function AdminSidebar() {
 }
 
 export function AdminApp() {
+  const [theme, toggleTheme] = useTheme();
   const [authenticated, setAuthenticated] = useState(null);
   const [gallery, setGallery] = useState([]);
   const [settings, setSettings] = useState({});
@@ -1138,7 +1153,7 @@ export function AdminApp() {
   }
 
   if (!authenticated) {
-    return <LoginView onLogin={enterWorkspace} />;
+    return <LoginView onLogin={enterWorkspace} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   const mediaCount = gallery.reduce((total, item) => total + Math.max(getMemoryMedia(item).length, 1), 0);
@@ -1147,7 +1162,7 @@ export function AdminApp() {
   return (
     <div className="admin-app">
       <AdminToast toast={toast} onDismiss={dismissToast} />
-      <AdminHeader onLogout={logout} loggingOut={loggingOut} />
+      <AdminHeader onLogout={logout} loggingOut={loggingOut} theme={theme} onToggleTheme={toggleTheme} />
       <div className="admin-frame">
         <AdminSidebar />
         <main className="admin-main">

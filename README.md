@@ -27,6 +27,7 @@ Arsip kenangan pribadi berbasis React dengan garis waktu foto/video, soundtrack 
 - Sinkronisasi langsung antara tab admin dan halaman publik
 - Amplop pembuka dengan pertanyaan rahasia: tanpa jawaban yang benar, server tidak mengirim foto, cerita, maupun lagu
 - Admin dibuka dari tombol "Masuk admin" atau shortcut, lalu dengan password
+- Mode gelap di panel admin: mengikuti pengaturan perangkat sampai dipilih sendiri, lalu diingat di browser itu
 - Spotify Embed dimuat hanya setelah tombol play ditekan
 
 ## Development
