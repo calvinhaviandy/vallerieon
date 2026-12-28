@@ -65,6 +65,8 @@ svg {
   display: block;
   width: auto;
   height: 3.1rem;
+  /* Quick taps should count as taps, not zoom the page. */
+  touch-action: manipulation;
 }
 
 .cute-home {
@@ -381,11 +383,6 @@ svg {
 
 .cute-footer strong {
   color: #a72f50;
-}
-
-.cute-footer nav {
-  display: flex;
-  gap: 1.3rem;
 }
 
 .cute-footer button {
