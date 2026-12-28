@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Heart, Images, Mail, RefreshCw } from "lucide-react";
+import { Heart, Images, RefreshCw } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { createSyncChannel, request } from "../lib/api";
 import { flattenMemories } from "../lib/media";
 import { gsap, useMotion } from "../lib/motion";
 import { sortByMemoryDay } from "../lib/timeline";
 import { Envelope } from "./Envelope";
+import { EnvelopeFooter } from "./EnvelopeFooter";
 import { MemoryTimeline } from "./MemoryTimeline";
 import { MemoryViewer } from "./MemoryViewer";
 import { MusicPlayer } from "./MusicPlayer";
@@ -241,11 +242,7 @@ export function HomeApp() {
         />
       )}
 
-      <footer className="cute-footer">
-        <span><Heart fill="currentColor" /> Gallery of Us {new Date().getFullYear()}</span>
-        {error && memories.length > 0 && <strong role="alert">{error}</strong>}
-        <button type="button" onClick={closeEnvelope}><Mail aria-hidden="true" /> Tutup amplop</button>
-      </footer>
+      <EnvelopeFooter error={memories.length ? error : ""} onClose={closeEnvelope} />
     </div>
   );
 }

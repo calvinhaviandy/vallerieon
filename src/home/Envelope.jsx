@@ -3,6 +3,7 @@ import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { getMemoryMedia } from "../lib/media";
 import { gsap } from "../lib/motion";
+import { CordButton } from "./SewingKit";
 import "./envelope.css";
 
 const PHOTO_WAIT_MS = 1500;
@@ -13,18 +14,6 @@ const CORD = "M60 56C84 48 88 9 60 9 32 9 36 48 60 56 86 65 86 103 60 103 34 103
 
 function wait(milliseconds) {
   return new Promise((resolve) => { window.setTimeout(resolve, milliseconds); });
-}
-
-function CordButton({ y }) {
-  return (
-    <g transform={`translate(60 ${y})`}>
-      <circle className="cord-button-shadow" cx="2.4" cy="2.8" r="15" />
-      <circle className="cord-button" r="15" />
-      <circle className="cord-button-ring" r="9.5" />
-      <circle className="cord-button-hole" cx="-3.4" r="1.7" />
-      <circle className="cord-button-hole" cx="3.4" r="1.7" />
-    </g>
-  );
 }
 
 function pickPhoto(memories) {
