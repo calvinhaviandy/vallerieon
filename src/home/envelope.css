@@ -170,7 +170,8 @@
   pointer-events: none;
 }
 
-.cord path {
+.cord path,
+.loose-cord path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -217,7 +218,8 @@
   text-align: center;
 }
 
-.envelope-label h1 {
+.envelope-label h1,
+.envelope-label h2 {
   margin: 0;
   font-family: var(--font-hand);
   font-size: clamp(1.6rem, 5vw, 2rem);
@@ -282,7 +284,58 @@
   font-weight: 600;
 }
 
+/* The end of the page. It overlaps the page by the depth of its opening, so the
+   page seems to slide into the envelope. */
+
+.envelope-footer {
+  --flap: 6rem;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  margin-top: calc(var(--flap) * -0.92);
+  padding: calc(var(--flap) * 0.92 + 3.6rem) 1rem calc(1.2rem + env(safe-area-inset-bottom));
+  background: #ffc8d6;
+  clip-path: polygon(0 0, 50% calc(var(--flap) * 0.92), 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope-footer .envelope-label {
+  width: min(21rem, 100%);
+  padding: 1.5rem 1.2rem 1.3rem;
+}
+
+.loose-cord {
+  position: absolute;
+  top: calc(var(--flap) * 0.92 + 0.7rem);
+  left: 50%;
+  width: 11.6rem;
+  height: 2.9rem;
+  margin-left: -4.35rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.envelope-sender {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1.1rem 0 0;
+  color: #6b4450;
+  font-size: 0.88rem;
+}
+
+.envelope-sender svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: #d8486d;
+}
+
 @media (max-width: 560px) {
+  .envelope-footer {
+    --flap: 3.6rem;
+  }
+
   .envelope {
     --flap: 8.6rem;
     margin: 1.6rem 0;

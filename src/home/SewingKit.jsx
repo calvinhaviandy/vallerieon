@@ -72,6 +72,19 @@ export function Needle() {
   );
 }
 
+// One of the two buttons an envelope is tied shut with.
+export function CordButton({ y }) {
+  return (
+    <g transform={`translate(60 ${y})`}>
+      <circle className="cord-button-shadow" cx="2.4" cy="2.8" r="15" />
+      <circle className="cord-button" r="15" />
+      <circle className="cord-button-ring" r="9.5" />
+      <circle className="cord-button-hole" cx="-3.4" r="1.7" />
+      <circle className="cord-button-hole" cx="3.4" r="1.7" />
+    </g>
+  );
+}
+
 const NOTIONS = [SewnButton, Scissors, SewnButton, SafetyPin];
 const NOTION_NAMES = ["button", "scissors", "button", "pin"];
 
