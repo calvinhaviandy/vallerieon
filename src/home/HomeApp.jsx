@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Heart, Images, LockKeyhole, Mail, RefreshCw } from "lucide-react";
+import { Heart, Images, Mail, RefreshCw } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { createSyncChannel, request } from "../lib/api";
 import { flattenMemories } from "../lib/media";
@@ -11,6 +11,8 @@ import { MemoryViewer } from "./MemoryViewer";
 import { MusicPlayer } from "./MusicPlayer";
 
 const OPENED_KEY = "gallery-envelope-opened";
+const ADMIN_TAPS = 5;
+const ADMIN_TAP_GAP_MS = 700;
 
 function wasOpenedHere() {
   try {
@@ -153,12 +155,27 @@ export function HomeApp() {
     try {
       await request("/api/admin/shortcut", { method: "POST" });
       window.location.href = "/admin.html";
-      return true;
     } catch {
       setError("Panel admin belum bisa dibuka.");
-      return false;
     }
   }
+
+  // The way in for a phone, which has no keyboard for the shortcut: a few quick
+  // taps on the logo. Visitors have no use for it, so nothing on the page says so.
+  useEffect(() => {
+    let taps = 0;
+    let lastTapAt = 0;
+    function countTaps(event) {
+      if (!event.target.closest?.(".brand-logo")) return;
+      taps = event.timeStamp - lastTapAt < ADMIN_TAP_GAP_MS ? taps + 1 : 1;
+      lastTapAt = event.timeStamp;
+      if (taps < ADMIN_TAPS) return;
+      taps = 0;
+      openAdmin();
+    }
+    document.addEventListener("pointerup", countTaps);
+    return () => document.removeEventListener("pointerup", countTaps);
+  }, []);
 
   useEffect(() => {
     function handleKeyboard(event) {
@@ -182,7 +199,7 @@ export function HomeApp() {
   }, { scope: mainRef, dependencies: [loading, envelope] });
 
   if (envelope) {
-    return <Envelope question={envelope.question} onUnlock={unlock} onOpened={enterGallery} onAdmin={openAdmin} />;
+    return <Envelope question={envelope.question} onUnlock={unlock} onOpened={enterGallery} />;
   }
 
   return (
@@ -227,10 +244,7 @@ export function HomeApp() {
       <footer className="cute-footer">
         <span><Heart fill="currentColor" /> Gallery of Us {new Date().getFullYear()}</span>
         {error && memories.length > 0 && <strong role="alert">{error}</strong>}
-        <nav aria-label="Pengaturan">
-          <button type="button" onClick={closeEnvelope}><Mail aria-hidden="true" /> Tutup amplop</button>
-          <button type="button" onClick={openAdmin}><LockKeyhole aria-hidden="true" /> Masuk admin</button>
-        </nav>
+        <button type="button" onClick={closeEnvelope}><Mail aria-hidden="true" /> Tutup amplop</button>
       </footer>
     </div>
   );

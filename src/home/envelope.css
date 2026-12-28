@@ -4,10 +4,10 @@
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   justify-items: center;
   overflow: hidden auto;
-  padding: 1.4rem 1rem 0.6rem;
+  padding: 1.4rem 1rem;
   background-color: #fff8fa;
   background-image: radial-gradient(#f3dfe5 1px, transparent 1px);
   background-size: 1.5rem 1.5rem;
@@ -280,31 +280,6 @@
 .envelope-label p.is-wrong {
   color: #a72f50;
   font-weight: 600;
-}
-
-.envelope-admin {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  padding: 0 0.8rem;
-  border: 0;
-  background: transparent;
-  color: #7c5a66;
-  font-size: 0.88rem;
-  text-decoration: underline;
-  text-decoration-color: #dcbcc7;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
-.envelope-admin:hover {
-  color: #31262a;
-}
-
-.envelope-admin svg {
-  width: 0.9rem;
-  height: 0.9rem;
 }
 
 @media (max-width: 560px) {

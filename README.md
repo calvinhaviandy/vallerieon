@@ -26,7 +26,7 @@ Arsip kenangan pribadi berbasis React dengan garis waktu foto/video, soundtrack 
 - Kompresi gambar di browser sebelum upload
 - Sinkronisasi langsung antara tab admin dan halaman publik
 - Amplop pembuka dengan pertanyaan rahasia: tanpa jawaban yang benar, server tidak mengirim foto, cerita, maupun lagu
-- Admin dibuka dari tombol "Masuk admin" atau shortcut, lalu dengan password
+- Admin tidak ditampilkan ke pengunjung: dibuka dengan 5 ketukan cepat di logo atau shortcut, lalu dengan password
 - Mode gelap di panel admin: mengikuti pengaturan perangkat sampai dipilih sendiri, lalu diingat di browser itu
 - Spotify Embed dimuat hanya setelah tombol play ditekan
 
@@ -45,7 +45,7 @@ npm start
 http://localhost:3000
 ```
 
-Panel admin dibuka dari tombol "Masuk admin" di amplop atau di bagian paling bawah galeri, atau dengan `Ctrl + Alt + A` (Mac: `Control + Option + A`). Password lokal default adalah `galleryofus`; gunakan `ADMIN_PASSWORD` untuk menggantinya.
+Panel admin dibuka dengan mengetuk logo 5 kali dengan cepat, di amplop maupun di galeri, atau dengan `Ctrl + Alt + A` (Mac: `Control + Option + A`). Password lokal default adalah `galleryofus`; gunakan `ADMIN_PASSWORD` untuk menggantinya.
 
 ## Amplop pembuka
 

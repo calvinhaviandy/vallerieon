@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { LockKeyhole } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { MediaAsset } from "../components/MediaAsset";
 import { getMemoryMedia } from "../lib/media";
@@ -34,7 +33,7 @@ function pickPhoto(memories) {
 }
 
 // `onUnlock(answer)` resolves with the memories, or throws a message to show.
-export function Envelope({ question, onUnlock, onOpened, onAdmin }) {
+export function Envelope({ question, onUnlock, onOpened }) {
   const screenRef = useRef(null);
   const inputRef = useRef(null);
   const [answer, setAnswer] = useState("");
@@ -74,7 +73,7 @@ export function Envelope({ question, onUnlock, onOpened, onAdmin }) {
       .set(find(".envelope-flap-lining"), { autoAlpha: 1 }, "<")
       .to(letter, { y: () => -letter.offsetHeight * 0.66, rotation: -2, duration: 0.8, ease: "power3.out" }, ">0.2")
       .to(find(".envelope"), { y: () => letter.offsetHeight * 0.3, duration: 0.8, ease: "power3.out" }, "<")
-      .to(find(".envelope, .brand-logo, .envelope-admin"), { autoAlpha: 0, duration: 0.35, ease: "power1.in" }, ">0.45")
+      .to(find(".envelope, .brand-logo"), { autoAlpha: 0, duration: 0.35, ease: "power1.in" }, ">0.45")
       .then();
   }
 
@@ -163,7 +162,6 @@ export function Envelope({ question, onUnlock, onOpened, onAdmin }) {
           <CordButton y={82} />
         </svg>
       </div>
-      <button className="envelope-admin" type="button" onClick={async () => { if (!(await onAdmin())) setMessage("Panel admin belum bisa dibuka."); }}><LockKeyhole aria-hidden="true" /> Masuk admin</button>
     </main>
   );
 }
